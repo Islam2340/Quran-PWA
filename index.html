@@ -1831,13 +1831,14 @@ function apOptHtml(m,title){
  addEventListener('resize',()=>apPositionSync());
 })();
 function auCheck(){if(tt.state!=='play'||!tt.au){clearInterval(auIv);apRenderProgress();return}
- const T=AUD[tt.s].t,t=au.currentTime;
+ const A=AUD[tt.s];if(!A||!A.src||au.dataset.u!==A.src)return;
+ const T=A.t,t=au.currentTime;
  if(tt.mode==='one'){if(t>=T[tt.k][1]+.08){ttsStop();return}apRenderProgress();return}
  let k=tt.k;while(k+1<T.length&&t>=T[k+1][0]-.03)k++;
  if(k!==tt.k){tt.k=k;ttsShow()}
  apRenderProgress()}
 au.addEventListener('timeupdate',auCheck);
-au.onended=()=>{if(tt.state==='play'&&tt.au){tt.au=0;tt.k=B[tt.s][2].length-1;ttsNext()}};
+au.onended=()=>{clearInterval(auIv);if(tt.state==='play'&&tt.au){tt.au=0;tt.k=B[tt.s][2].length-1;ttsNext()}};
 async function audEnsure(A){
  if(A.src)return;
  for(const k in AUD)if(AUD[k]!==A&&AUD[k].src){URL.revokeObjectURL(AUD[k].src);AUD[k].src=null}
@@ -1846,14 +1847,15 @@ async function audEnsure(A){
  const ext=(A.file.split('.').pop()||'').toLowerCase(),mt={mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',ogg:'audio/ogg',opus:'audio/ogg',wav:'audio/wav'}[ext]||'audio/mpeg';
  A.src=URL.createObjectURL(new Blob([await r.arrayBuffer()],{type:mt}))}
 function ttsAud(resume){
- const id=++tt.id;try{TTS&&TTS.cancel()}catch(e){}qStop();
+ const id=++tt.id;clearInterval(auIv);try{TTS&&TTS.cancel()}catch(e){}qStop();if(!resume){try{au.pause()}catch(e){}}
  const A=AUD[tt.s];tt.au=1;ttsShow();
  audEnsure(A).then(()=>{
   if(id!==tt.id)return;
-  if(au.dataset.u!==A.src){au.src=A.src;au.dataset.u=A.src}
+  const chg=au.dataset.u!==A.src;
+  if(chg){au.src=A.src;au.dataset.u=A.src;au.load()}
   const go=()=>{if(id!==tt.id||tt.state!=='play'||!tt.au)return;if(!resume)au.currentTime=A.t[tt.k][0];au.playbackRate=st.ts||1;
    au.play().then(()=>{tt.pl=1;clearInterval(auIv);auIv=setInterval(auCheck,60)}).catch(()=>{ttsStop();toast('Не удалось воспроизвести запись')})};
-  if(au.readyState>=1)go();else au.addEventListener('loadedmetadata',go,{once:true})
+  if(!chg&&au.readyState>=1)go();else au.addEventListener('loadedmetadata',go,{once:true})
  }).catch(()=>{ttsStop();toast('Не удалось открыть запись')})}
 function ttsClean(p){return p.replace(/^(\d+\s*\(\d+\)\.?|\d+\.|\(\d+\)\.)\s/,'').replace(/\*/g,'').replace(/\(\d+\)\.?/g,'').replace(/\s+/g,' ').trim()}
 function ttsChunks(t){const parts=t.split(/(?<=[.!?…;:])\s+/),out=[];let cur='';
