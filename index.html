@@ -331,7 +331,7 @@ body.sbv #tb:not(.free){bottom:calc(40px + env(safe-area-inset-bottom,0px) + 64p
 .tbb:disabled,.tbb.off{opacity:.32;filter:grayscale(1)}
 
 /* Вариант 1: Горизонтальная линия прогресса над панелью */
-.ap-bar1{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(98px + env(safe-area-inset-bottom,0px));width:min(320px,calc(100vw - 32px));z-index:8;pointer-events:none;flex-direction:column;gap:4px;opacity:var(--po,1)}
+.ap-bar1{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(106px + env(safe-area-inset-bottom,0px));width:220px;max-width:calc(100vw - 32px);z-index:9;pointer-events:none;flex-direction:column;gap:4px;opacity:var(--po,1)}
 .ap-bar1.free{left:0;bottom:auto;top:0;transform:none;width:auto;min-width:210px;max-width:calc(100vw - 16px);z-index:13}
 body.sbv .ap-bar1:not(.free){bottom:calc(162px + env(safe-area-inset-bottom,0px))}
 .ap-bar1-meta{display:flex;justify-content:space-between;font-size:11px;line-height:1.1;color:var(--fg);opacity:.82;font-variant-numeric:tabular-nums;padding:0 2px}
@@ -1220,7 +1220,7 @@ function settingsBuild(reset){
  if(stab=='aud'){const wn=Object.keys(AUDN);
   c=hd('Озвучка','Записанные голоса для чтения вслух. Для суры без записи кнопка воспроизведения неактивна.')
   +'<div class="scard rcard"><div class=ct>Прозрачность кнопок плеера · <b id=v4></b></div><div class=pvp><span class=tbb>'+IC.play+'</span><span class="tbb on">'+IC.pause+'</span><span class=tbb>'+IC.chain+'</span><span class=tbb><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></span></div><div class=rw><div class=rl id=r4></div><div class=rmk></div></div><div class=sd style="width:100%;text-align:center;margin:4px 0 0">Крутите линейку: чем больше значение, тем прозрачнее кнопки плеера.</div></div>'
-  +'<div class=scard><div class=ct>Линия прогресса при прослушивании</div><div class="chs pvc">'+apOptHtml(1,'Горизонтальная над панелью')+apOptHtml(2,'Круговая вокруг паузы')+apOptHtml(3,'Контурная по всей панели')+'</div><div class=sd style="width:100%;text-align:center;margin:6px 0 0">'+(['','Горизонтальная линия над панелью','Круговая линия вокруг кнопки паузы','Контурная линия по периметру панели'][st.apg||1])+'</div><div class=chs style="margin-top:8px;justify-content:center"><button class="ch'+(st.apb?' on':'')+'" onclick="apSetFloat('+(st.apb?0:1)+')">'+(st.apb?'Плавающая панель: ВКЛ':'Плавающая панель: ВЫКЛ')+'</button>'+(st.apb?'<button class=ch onclick="apResetPos()">Сбросить позицию</button>':'')+'</div><div class=sd style="width:100%;text-align:center;margin:6px 0 0">В плавающем режиме панель можно перетаскивать в любое место экрана.</div></div>'
+  +'<div class=scard><div class=ct>Линия прогресса при прослушивании</div><div class="chs pvc">'+apOptHtml(1,'Горизонтальная над панелью')+apOptHtml(3,'Контурная по всей панели')+'</div><div class=sd style="width:100%;text-align:center;margin:6px 0 0">'+(['','Горизонтальная линия над панелью','Горизонтальная линия над панелью','Контурная линия по периметру панели'][st.apg||1])+'</div><div class=chs style="margin-top:8px;justify-content:center"><button class="ch'+(st.apb?' on':'')+'" onclick="apSetFloat('+(st.apb?0:1)+')">'+(st.apb?'Плавающая панель: ВКЛ':'Плавающая панель: ВЫКЛ')+'</button>'+(st.apb?'<button class=ch onclick="apResetPos()">Сбросить позицию</button>':'')+'</div><div class=sd style="width:100%;text-align:center;margin:6px 0 0">В плавающем режиме панель можно перетаскивать в любое место экрана.</div></div>'
   +'<div class=scard><div class=ct>Набор записей</div><div class=sd id=audst style="width:100%;text-align:center;margin:0 0 8px">'+audStat()+'</div><div class=chs><button class=ch onclick="audImport(\'zip\')">Импорт ZIP</button><button class=ch onclick="audImport(\'dir\')">Импорт папки</button>'+(AUDRAW.length?'<button class=ch onclick="audAutoAll()">Разметить ('+AUDRAW.length+')</button>':'')+'<button class=ch onclick="audClear()">Удалить записи</button></div></div>'
   +(wn.length?'<div class=scard><div class=ct>Проверьте на слух</div><div class=sd style="width:100%;margin-bottom:8px">В этих сурах приложение не уверено в границах аятов. Прослушайте их: подсветка аята должна совпадать со звуком. Если всё верно, подтвердите, и сообщение исчезнет.</div><div class=chs>'+wn.map(n=>'<button class=ch onclick="audOk('+n+')">Сура '+n+': всё в порядке</button>').join('')+(wn.length>1?'<button class=ch onclick="audOkAll()">Подтвердить все</button>':'')+'</div></div>':'')
   +'<div class=scard><div class=ct>Как подключить</div><div class=sd style="width:100%">Положите записи сур в ZIP-архив или папку, назвав файлы по номеру суры: 61.mp3 или s061.mp3. Приложение само найдёт границы аятов (на суру уходит от нескольких секунд до минуты). Если рядом лежит файл s061.json с готовыми метками, он будет использован. Файлы копируются в память приложения, архив потом можно удалить.</div></div>'}
@@ -1699,7 +1699,7 @@ function apSyncFrame(p){
 function apRenderProgress(){
  const tb=$('#tb'),bar1=$('#apbar1'),fill1=$('#apfill1'),t1=$('#apt1'),t2=$('#apt2');
  if(!tb)return;
- const mode=st.apg||1;
+ const mode=(st.apg===3)?3:1;
  tb.dataset.ap=String(mode);
  const p=apRatio();
  tb.style.setProperty('--ap',p.toFixed(4));
@@ -1748,7 +1748,12 @@ function apPositionSync(){
  if(bar1)bar1.classList.toggle('free',fl);
  if(!fl){
   tb.style.left='';tb.style.top='';
-  if(bar1){bar1.style.left='';bar1.style.top=''}
+  if(bar1){
+   bar1.style.left='';bar1.style.top='';
+   const w=tb.offsetWidth,h=tb.offsetHeight;
+   if(w>0)bar1.style.width=Math.max(190,w-24)+'px';
+   if(h>0){const base=document.body.classList.contains('sbv')?104:40;bar1.style.bottom='calc('+(base+h+8)+'px + env(safe-area-inset-bottom,0px))'}
+  }
   return;
  }
  let x=typeof st.apx==='number'?st.apx:null,y=typeof st.apy==='number'?st.apy:null;
@@ -1762,6 +1767,7 @@ function apPositionSync(){
  tb.style.left=c.x+'px';
  tb.style.top=c.y+'px';
  if(bar1){
+  bar1.style.bottom='';bar1.style.width='';
   const bw=bar1.offsetWidth||240,bh=bar1.offsetHeight||22;
   const bx=Math.min(Math.max(8,c.x+(tb.offsetWidth||220)/2-bw/2),Math.max(8,(document.documentElement.clientWidth||360)-bw-8));
   const by=Math.max(8,c.y-bh-6);
