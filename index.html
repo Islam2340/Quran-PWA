@@ -1592,7 +1592,10 @@ const QR=(()=>{
     },
 
     async downloadAudio({n,ext,url}){
-      const r=await fetch(url);
+      let u=url;
+      const m=String(url||'').match(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/releases\/download\/audio-latest\/(.+)$/i);
+      if(m)u='https://raw.githubusercontent.com/'+m[1]+'/audio/'+m[2];
+      const r=await fetch(u);
       if(!r.ok)throw new Error('HTTP '+r.status);
       const blob=await r.blob();
       await dbPut('files',{n:+n,blob});
@@ -2161,7 +2164,12 @@ async function ghSyncAudio(){
    audMsg('Скачивание суры '+it.n+' ('+(i+1)+' из '+todo.length+')…');
    await QR.downloadAudio({n:it.n,ext:it.ext,url:it.url});
    if(it.jsonUrl){
-    try{const jr=await fetch(it.jsonUrl);if(jr.ok){await QR.writeMeta({n:it.n,json:await jr.text()})}}catch(e){}
+    try{
+     let ju=it.jsonUrl;
+     const jm=String(ju).match(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/releases\/download\/audio-latest\/(.+)$/i);
+     if(jm&&!window.Android)ju='https://raw.githubusercontent.com/'+jm[1]+'/audio/'+jm[2];
+     const jr=await fetch(ju);if(jr.ok){await QR.writeMeta({n:it.n,json:await jr.text()})}
+    }catch(e){}
    }
    ok++;
   }
@@ -2262,7 +2270,7 @@ setTimeout(wgPush,800);setTimeout(wgOpen,500);
 
 /* ===== Кнопка «Обновление» (PWA) =====
    PWA_VER должен совпадать с номером в sw.js: const C='quran-vN' */
-window.PWA_VER='31';
+window.PWA_VER='32';
 let pwaSt='',pwaForce=0;
 function pwaLine(){return pwaSt||('Версия '+(APPV||APP_VER)+' · сборка '+PWA_VER)}
 async function pwaUpd(){
