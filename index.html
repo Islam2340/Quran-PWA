@@ -1221,7 +1221,7 @@ function settingsBuild(reset){
   c=hd('Озвучка','Записанные голоса для чтения вслух. Для суры без записи кнопка воспроизведения неактивна.')
   +'<div class="scard rcard"><div class=ct>Прозрачность кнопок плеера · <b id=v4></b></div><div class=pvp><span class=tbb>'+IC.play+'</span><span class="tbb on">'+IC.pause+'</span><span class=tbb>'+IC.chain+'</span><span class=tbb><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></span></div><div class=rw><div class=rl id=r4></div><div class=rmk></div></div><div class=sd style="width:100%;text-align:center;margin:4px 0 0">Крутите линейку: чем больше значение, тем прозрачнее кнопки плеера.</div></div>'
   +'<div class=scard><div class=ct>Линия прогресса при прослушивании</div><div class="chs pvc">'+apOptHtml(1,'Горизонтальная над панелью')+apOptHtml(3,'Контурная по всей панели')+'</div><div class=sd style="width:100%;text-align:center;margin:6px 0 0">'+(['','Горизонтальная линия над панелью','Горизонтальная линия над панелью','Контурная линия по периметру панели'][st.apg||1])+'</div><div class=chs style="margin-top:8px;justify-content:center"><button class="ch'+(st.apb?' on':'')+'" onclick="apSetFloat('+(st.apb?0:1)+')">'+(st.apb?'Плавающая панель: ВКЛ':'Плавающая панель: ВЫКЛ')+'</button>'+(st.apb?'<button class=ch onclick="apResetPos()">Сбросить позицию</button>':'')+'</div><div class=sd style="width:100%;text-align:center;margin:6px 0 0">В плавающем режиме панель можно перетаскивать в любое место экрана.</div></div>'
-  +'<div class=scard><div class=ct>Набор записей</div><div class=sd id=audst style="width:100%;text-align:center;margin:0 0 8px">'+audStat()+'</div><div class=chs><button class=ch onclick="audImport(\'zip\')">Импорт ZIP</button><button class=ch onclick="audImport(\'dir\')">Импорт папки</button>'+(AUDRAW.length?'<button class=ch onclick="audAutoAll()">Разметить ('+AUDRAW.length+')</button>':'')+'<button class=ch onclick="audClear()">Удалить записи</button></div></div>'
+  +'<div class=scard><div class=ct>Набор записей</div><div class=sd id=audst style="width:100%;text-align:center;margin:0 0 8px">'+audStat()+'</div><div class=chs><button class=ch onclick="ghSyncAudio()">'+(ghNewList.length?'Скачать с GitHub (+'+ghNewList.length+')':'Обновить с GitHub')+'</button><button class=ch onclick="audImport(\'zip\')">Импорт ZIP</button><button class=ch onclick="audImport(\'dir\')">Импорт папки</button>'+(AUDRAW.length?'<button class=ch onclick="audAutoAll()">Разметить ('+AUDRAW.length+')</button>':'')+'<button class=ch onclick="audClear()">Удалить записи</button></div></div>'
   +(wn.length?'<div class=scard><div class=ct>Проверьте на слух</div><div class=sd style="width:100%;margin-bottom:8px">В этих сурах приложение не уверено в границах аятов. Прослушайте их: подсветка аята должна совпадать со звуком. Если всё верно, подтвердите, и сообщение исчезнет.</div><div class=chs>'+wn.map(n=>'<button class=ch onclick="audOk('+n+')">Сура '+n+': всё в порядке</button>').join('')+(wn.length>1?'<button class=ch onclick="audOkAll()">Подтвердить все</button>':'')+'</div></div>':'')
   +'<div class=scard><div class=ct>Как подключить</div><div class=sd style="width:100%">Положите записи сур в ZIP-архив или папку, назвав файлы по номеру суры: 61.mp3 или s061.mp3. Приложение само найдёт границы аятов (на суру уходит от нескольких секунд до минуты). Если рядом лежит файл s061.json с готовыми метками, он будет использован. Файлы копируются в память приложения, архив потом можно удалить.</div></div>'}
  if(stab=='wdg')c=wgBuild();
@@ -1589,6 +1589,14 @@ const QR=(()=>{
 
     async writeMeta({n,json}){
       await dbPut('meta',{n:+n,json});
+    },
+
+    async downloadAudio({n,ext,url}){
+      const r=await fetch(url);
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      const blob=await r.blob();
+      await dbPut('files',{n:+n,blob});
+      return {ok:true};
     },
 
     async clear(){
@@ -2036,7 +2044,7 @@ async function amRun(it){ // читает запись, находит пауз�
 let AUDRAW=[],AUDN={},AUDMETA={},audWork=0;
 const APP_VER='1.0.13';
 let APPV=APP_VER;
-if(QR&&QR.appInfo)QR.appInfo().then(r=>{APPV=APP_VER||(r&&r.version)||''}).catch(()=>{});
+if(QR&&QR.appInfo)QR.appInfo().then(r=>{if(r&&r.version)APPV=r.version}).catch(()=>{});
 async function audScan(){
  if(!QR)return;
  try{
@@ -2084,6 +2092,93 @@ async function audImport(kind){
   audRefresh();
   await audAutoAll()
  }catch(e){const m=String((e&&e.message)||e);if(!/cancel/i.test(m))toast('Ошибка импорта: '+m);audRefresh()}}
+
+const GH_DEFAULT_REPO='Islam2340/Quran-plus-releases';
+let ghNewList=[];
+function ghRepo(){const r=(st.ghr||'').trim();if(r)return r;return GH_DEFAULT_REPO!=='__GH_REPO__'?GH_DEFAULT_REPO:''}
+function ghSetRepo(){
+ const cur=ghRepo();
+ const v=prompt('Укажите репозиторий GitHub (например, user/Quran-plus):',cur);
+ if(v===null)return;
+ st.ghr=v.trim().replace(/^https?:\/\/github\.com\//i,'').replace(/\/+$/,'');
+ sv();ghNewList=[];
+ toast(st.ghr?'Репозиторий: '+st.ghr:'Репозиторий сброшен');
+ if(stab==='aud'&&$('#pn').classList.contains('on'))settingsBuild();
+ if(ghRepo())ghCheckUpdates(false);
+}
+async function ghFetchList(){
+ const repo=ghRepo();
+ if(!repo)throw new Error('Не указан репозиторий GitHub');
+ const r=await fetch('https://api.github.com/repos/'+repo+'/releases/tags/audio-latest',{headers:{'Accept':'application/vnd.github+json'}});
+ if(r.status===404)return [];
+ if(!r.ok)throw new Error('GitHub HTTP '+r.status);
+ const d=await r.json();
+ const auds={},metas={};
+ for(const a of(d.assets||[])){
+  const m=String(a.name||'').match(/^(?:s|surah)?0*(\d{1,3})\.(mp3|m4a|aac|ogg|opus|wav|json)$/i);
+  if(!m)continue;
+  const n=+m[1];if(n<1||n>114)continue;
+  const ext=m[2].toLowerCase();
+  if(ext==='json')metas[n]=a.browser_download_url;
+  else auds[n]={n,ext,url:a.browser_download_url,name:a.name,size:a.size||0};
+ }
+ return Object.values(auds).sort((a,b)=>a.n-b.n).map(x=>({...x,jsonUrl:metas[x.n]||''}));
+}
+async function ghCheckUpdates(silent){
+ const repo=ghRepo();if(!repo||!QR)return;
+ try{
+  const list=await ghFetchList();
+  const have=new Set(Object.keys(AUD).map(k=>+k+1));
+  AUDRAW.forEach(x=>have.add(x.n));
+  ghNewList=list.filter(x=>!have.has(x.n));
+  if(ghNewList.length){
+   toast('Доступны новые озвучки: '+ghNewList.length+' (Настройки → Озвучка)');
+  }else if(!silent){
+   toast('Все доступные озвучки уже загружены');
+  }
+  if(stab==='aud'&&$('#pn').classList.contains('on'))settingsBuild();
+ }catch(e){if(!silent)toast('Ошибка проверки GitHub: '+((e&&e.message)||e))}
+}
+async function ghSyncAudio(){
+ if(!QR){toast('Доступно только в приложении');return}
+ if(audWork)return;
+ if(!ghRepo()){ghSetRepo();if(!ghRepo())return}
+ ttsStop();audWork=1;
+ try{
+  audMsg('Проверка новых озвучек на GitHub…');
+  const list=await ghFetchList();
+  const have=new Set(Object.keys(AUD).map(k=>+k+1));
+  AUDRAW.forEach(x=>have.add(x.n));
+  const todo=list.filter(x=>!have.has(x.n));
+  if(!todo.length){
+   ghNewList=[];audWork=0;audRefresh();
+   toast(list.length?'Все озвучки уже загружены':'На GitHub пока нет озвучек (релиз audio-latest)');
+   return;
+  }
+  let ok=0;
+  for(let i=0;i<todo.length;i++){
+   const it=todo[i];
+   audMsg('Скачивание суры '+it.n+' ('+(i+1)+' из '+todo.length+')…');
+   await QR.downloadAudio({n:it.n,ext:it.ext,url:it.url});
+   if(it.jsonUrl){
+    try{const jr=await fetch(it.jsonUrl);if(jr.ok){await QR.writeMeta({n:it.n,json:await jr.text()})}}catch(e){}
+   }
+   ok++;
+  }
+  ghNewList=[];
+  audWork=0;
+  await audScan();
+  toast('Скачано сур: '+ok);
+  audRefresh();
+  if(AUDRAW.length)await audAutoAll();
+ }catch(e){
+  audWork=0;
+  toast('Ошибка загрузки: '+((e&&e.message)||e));
+  audRefresh();
+ }
+}
+setTimeout(()=>{if(ghRepo())ghCheckUpdates(true)},3500);
+
 function nxSet(v){st.nx=v;sv();ttsUI();settingsBuild()}
 function ttsNxToggle(){const nv=st.nx===0?1:0;st.nx=nv;sv();ttsUI();if(typeof curP!=='undefined'&&curP==='set'&&stab==='aud')settingsBuild();toast(nv?'Суры подряд: вкл':'Суры подряд: выкл')}
 async function audOk(n){ // «Всё в порядке»: метки сохраняются как проверенные, сообщение пропадает
@@ -2167,7 +2262,7 @@ setTimeout(wgPush,800);setTimeout(wgOpen,500);
 
 /* ===== Кнопка «Обновление» (PWA) =====
    PWA_VER должен совпадать с номером в sw.js: const C='quran-vN' */
-window.PWA_VER='11';
+window.PWA_VER='31';
 let pwaSt='',pwaForce=0;
 function pwaLine(){return pwaSt||('Версия '+(APPV||APP_VER)+' · сборка '+PWA_VER)}
 async function pwaUpd(){
@@ -2185,10 +2280,10 @@ async function pwaUpd(){
    if(v&&v===PWA_VER){say('У вас последняя версия · сборка '+PWA_VER);pwaForce=1;fin();return}
    say('Найдена новая версия'+(v?' '+v:'')+'. Обновляю…');
   }else say('Обновляю…');
-  try{const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.update()}catch(e){}
+  try{const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.map(r=>r.unregister()))}catch(e){}
   try{const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}catch(e){}
   pwaSt='';pwaForce=0;
-  setTimeout(()=>location.reload(),300);
+  setTimeout(()=>location.replace(location.pathname+'?upd='+Date.now()),300);
  }catch(e){say('Не удалось обновить. Попробуйте ещё раз.');fin()}
 }
 
