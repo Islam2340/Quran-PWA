@@ -1547,7 +1547,7 @@ const QR=(()=>{
       const items=files.map(f=>{
         const path=URL.createObjectURL(f.blob);
         blobUrls.push(path);
-        return {n:f.n, path, meta:metaMap[f.n]||''};
+        return {n:f.n, path, size:f.blob?f.blob.size:0, meta:metaMap[f.n]||''};
       });
       return {items};
     },
@@ -1591,11 +1591,11 @@ const QR=(()=>{
       await dbPut('meta',{n:+n,json});
     },
 
-    async downloadAudio({n,ext,url}){
+    async downloadAudio({n,ext,url,v}){
       let u=url;
       const m=String(url||'').match(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/releases\/download\/audio-latest\/(.+)$/i);
-      if(m)u='https://raw.githubusercontent.com/'+m[1]+'/audio/'+m[2];
-      const r=await fetch(u);
+      if(m)u='https://raw.githubusercontent.com/'+m[1]+'/audio/'+m[2]+(v?'?v='+encodeURIComponent(v):'');
+      const r=await fetch(u,{cache:'no-store'});
       if(!r.ok)throw new Error('HTTP '+r.status);
       const blob=await r.blob();
       await dbPut('files',{n:+n,blob});
@@ -2044,7 +2044,7 @@ async function amRun(it){ // читает запись, находит пауз�
  return{t:r.t,notes:r.notes.slice(0,12),total}}
 
 /* ===== Записи озвучки: список, импорт, разметка ===== */
-let AUDRAW=[],AUDN={},AUDMETA={},audWork=0;
+let AUDRAW=[],AUDN={},AUDMETA={},AUDSIZE={},audWork=0;
 const APP_VER='1.0.13';
 let APPV=APP_VER;
 if(QR&&QR.appInfo)QR.appInfo().then(r=>{if(r&&r.version)APPV=r.version}).catch(()=>{});
@@ -2053,9 +2053,10 @@ async function audScan(){
  try{
   const r=await QR.list();
   for(const k in AUD){if(AUD[k].src)URL.revokeObjectURL(AUD[k].src);delete AUD[k]}
-  au.removeAttribute('src');au.dataset.u='';AUDRAW=[];AUDN={};AUDMETA={};
+  au.removeAttribute('src');au.dataset.u='';AUDRAW=[];AUDN={};AUDMETA={};AUDSIZE={};
   for(const it of(r.items||[])){
    const i=it.n-1,b=B[i];if(!b)continue;
+   if(it.size)AUDSIZE[it.n]=+it.size;
    let t=null,nt=null,okf=0;try{const m=JSON.parse(it.meta);t=m.t;nt=m.notes;okf=m.ok}catch(e){}
    const ok=Array.isArray(t)&&t.length===b[2].length&&!t.some(x=>!(x&&x[1]>x[0]));
    if(!ok){AUDRAW.push({n:it.n,path:it.path});continue}
@@ -2114,18 +2115,40 @@ function ghSaveSigs(m){try{localStorage.setItem('gh_audio_sig',JSON.stringify(m|
 async function ghFetchList(){
  const repo=ghRepo();
  if(!repo)throw new Error('Не указан репозиторий GitHub');
- const r=await fetch('https://api.github.com/repos/'+repo+'/releases/tags/audio-latest',{headers:{'Accept':'application/vnd.github+json'}});
+ const r=await fetch('https://api.github.com/repos/'+repo+'/releases/tags/audio-latest',{headers:{'Accept':'application/vnd.github+json'},cache:'no-store'});
  if(r.status===404)return [];
  if(!r.ok)throw new Error('GitHub HTTP '+r.status);
  const d=await r.json();
+ let assets=d.assets||[];
+ if(d.id&&assets.length>=100){
+  assets=[];
+  for(let p=1;p<=10;p++){
+   const ar=await fetch('https://api.github.com/repos/'+repo+'/releases/'+d.id+'/assets?per_page=100&page='+p,{headers:{'Accept':'application/vnd.github+json'},cache:'no-store'});
+   if(!ar.ok)break;
+   const part=await ar.json();
+   if(!Array.isArray(part)||!part.length)break;
+   assets=assets.concat(part);
+   if(part.length<100)break;
+  }
+ }
+ let man={};
+ try{
+  const mr=await fetch('https://raw.githubusercontent.com/'+repo+'/audio/manifest.json?t='+Date.now(),{cache:'no-store'});
+  if(mr.ok)man=await mr.json()||{};
+ }catch(e){}
  const auds={},metas={};
- for(const a of(d.assets||[])){
+ for(const a of assets){
   const m=String(a.name||'').match(/^(?:s|surah)?0*(\d{1,3})\.(mp3|m4a|aac|ogg|opus|wav|json)$/i);
   if(!m)continue;
   const n=+m[1];if(n<1||n>114)continue;
   const ext=m[2].toLowerCase();
   if(ext==='json')metas[n]=a.browser_download_url;
-  else auds[n]={n,ext,url:a.browser_download_url,name:a.name,size:a.size||0,sig:(a.size||0)+'|'+(a.updated_at||'')};
+  else{
+   const me=man[String(n)]||man[n];
+   const sha=(me&&me.sha)||'';
+   const sz=a.size||(me&&me.size)||0;
+   auds[n]={n,ext,url:a.browser_download_url,name:a.name,size:sz,sha,sig:sha?('sha:'+sha):(sz+'|'+(a.updated_at||''))};
+  }
  }
  return Object.values(auds).sort((a,b)=>a.n-b.n).map(x=>({...x,jsonUrl:metas[x.n]||''}));
 }
@@ -2135,6 +2158,8 @@ function ghDiff(list){
  const sigs=ghSigs();let dirty=false;
  const todo=list.filter(x=>{
   if(!have.has(x.n))return true;
+  const lsz=AUDSIZE[x.n]||0;
+  if(lsz>0&&x.size>0&&lsz!==x.size)return true;
   if(!sigs[x.n]){sigs[x.n]=x.sig;dirty=true;return false}
   return sigs[x.n]!==x.sig;
  });
@@ -2172,13 +2197,13 @@ async function ghSyncAudio(){
   for(let i=0;i<todo.length;i++){
    const it=todo[i];
    audMsg('Скачивание суры '+it.n+' ('+(i+1)+' из '+todo.length+')…');
-   await QR.downloadAudio({n:it.n,ext:it.ext,url:it.url});
+   await QR.downloadAudio({n:it.n,ext:it.ext,url:it.url,v:it.sha||it.size||''});
    if(it.jsonUrl){
     try{
      let ju=it.jsonUrl;
      const jm=String(ju).match(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/releases\/download\/audio-latest\/(.+)$/i);
-     if(jm&&!window.Android)ju='https://raw.githubusercontent.com/'+jm[1]+'/audio/'+jm[2];
-     const jr=await fetch(ju);if(jr.ok){await QR.writeMeta({n:it.n,json:await jr.text()})}
+     if(jm&&!window.Android)ju='https://raw.githubusercontent.com/'+jm[1]+'/audio/'+jm[2]+'?v='+encodeURIComponent(it.sha||Date.now());
+     const jr=await fetch(ju,{cache:'no-store'});if(jr.ok){await QR.writeMeta({n:it.n,json:await jr.text()})}
     }catch(e){}
    }else if(have.has(it.n)){
     try{await QR.writeMeta({n:it.n,json:'{}'})}catch(e){}
@@ -2283,7 +2308,7 @@ setTimeout(wgPush,800);setTimeout(wgOpen,500);
 
 /* ===== Кнопка «Обновление» (PWA) =====
    PWA_VER должен совпадать с номером в sw.js: const C='quran-vN' */
-window.PWA_VER='34';
+window.PWA_VER='35';
 let pwaSt='',pwaForce=0;
 function pwaLine(){return pwaSt||('Версия '+(APPV||APP_VER)+' · сборка '+PWA_VER)}
 async function pwaUpd(){
