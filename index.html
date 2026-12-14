@@ -2109,6 +2109,8 @@ function ghSetRepo(){
  if(stab==='aud'&&$('#pn').classList.contains('on'))settingsBuild();
  if(ghRepo())ghCheckUpdates(false);
 }
+function ghSigs(){try{return JSON.parse(localStorage.getItem('gh_audio_sig')||'{}')||{}}catch(e){return {}}}
+function ghSaveSigs(m){try{localStorage.setItem('gh_audio_sig',JSON.stringify(m||{}))}catch(e){}}
 async function ghFetchList(){
  const repo=ghRepo();
  if(!repo)throw new Error('Не указан репозиторий GitHub');
@@ -2123,21 +2125,31 @@ async function ghFetchList(){
   const n=+m[1];if(n<1||n>114)continue;
   const ext=m[2].toLowerCase();
   if(ext==='json')metas[n]=a.browser_download_url;
-  else auds[n]={n,ext,url:a.browser_download_url,name:a.name,size:a.size||0};
+  else auds[n]={n,ext,url:a.browser_download_url,name:a.name,size:a.size||0,sig:(a.size||0)+'|'+(a.updated_at||'')};
  }
  return Object.values(auds).sort((a,b)=>a.n-b.n).map(x=>({...x,jsonUrl:metas[x.n]||''}));
+}
+function ghDiff(list){
+ const have=new Set(Object.keys(AUD).map(k=>+k+1));
+ AUDRAW.forEach(x=>have.add(x.n));
+ const sigs=ghSigs();let dirty=false;
+ const todo=list.filter(x=>{
+  if(!have.has(x.n))return true;
+  if(!sigs[x.n]){sigs[x.n]=x.sig;dirty=true;return false}
+  return sigs[x.n]!==x.sig;
+ });
+ if(dirty)ghSaveSigs(sigs);
+ return {todo,have,sigs};
 }
 async function ghCheckUpdates(silent){
  const repo=ghRepo();if(!repo||!QR)return;
  try{
   const list=await ghFetchList();
-  const have=new Set(Object.keys(AUD).map(k=>+k+1));
-  AUDRAW.forEach(x=>have.add(x.n));
-  ghNewList=list.filter(x=>!have.has(x.n));
+  ghNewList=ghDiff(list).todo;
   if(ghNewList.length){
-   toast('Доступны новые озвучки: '+ghNewList.length+' (Настройки → Озвучка)');
+   toast('Доступны обновления озвучки: '+ghNewList.length+' (Настройки → Озвучка)');
   }else if(!silent){
-   toast('Все доступные озвучки уже загружены');
+   toast('Все доступные озвучки актуальны');
   }
   if(stab==='aud'&&$('#pn').classList.contains('on'))settingsBuild();
  }catch(e){if(!silent)toast('Ошибка проверки GitHub: '+((e&&e.message)||e))}
@@ -2148,14 +2160,12 @@ async function ghSyncAudio(){
  if(!ghRepo()){ghSetRepo();if(!ghRepo())return}
  ttsStop();audWork=1;
  try{
-  audMsg('Проверка новых озвучек на GitHub…');
+  audMsg('Проверка озвучек на GitHub…');
   const list=await ghFetchList();
-  const have=new Set(Object.keys(AUD).map(k=>+k+1));
-  AUDRAW.forEach(x=>have.add(x.n));
-  const todo=list.filter(x=>!have.has(x.n));
+  const {todo,have,sigs}=ghDiff(list);
   if(!todo.length){
    ghNewList=[];audWork=0;audRefresh();
-   toast(list.length?'Все озвучки уже загружены':'На GitHub пока нет озвучек (релиз audio-latest)');
+   toast(list.length?'Все озвучки актуальны':'На GitHub пока нет озвучек (релиз audio-latest)');
    return;
   }
   let ok=0;
@@ -2170,13 +2180,16 @@ async function ghSyncAudio(){
      if(jm&&!window.Android)ju='https://raw.githubusercontent.com/'+jm[1]+'/audio/'+jm[2];
      const jr=await fetch(ju);if(jr.ok){await QR.writeMeta({n:it.n,json:await jr.text()})}
     }catch(e){}
+   }else if(have.has(it.n)){
+    try{await QR.writeMeta({n:it.n,json:'{}'})}catch(e){}
    }
+   sigs[it.n]=it.sig;ghSaveSigs(sigs);
    ok++;
   }
   ghNewList=[];
   audWork=0;
   await audScan();
-  toast('Скачано сур: '+ok);
+  toast('Загружено сур: '+ok);
   audRefresh();
   if(AUDRAW.length)await audAutoAll();
  }catch(e){
@@ -2196,7 +2209,7 @@ async function audOk(n){ // «Всё в порядке»: метки сохра�
 async function audOkAll(){for(const n of Object.keys(AUDN)){try{const m=JSON.parse(AUDMETA[n]);m.ok=1;await QR.writeMeta({n:+n,json:JSON.stringify(m)})}catch(e){}}await audScan();audRefresh()}
 async function audClear(){
  if(!QR||audWork||!confirm('Удалить все записи из памяти приложения?'))return;
- ttsStop();try{await QR.clear();await audScan();toast('Записи удалены')}catch(e){toast('Не удалось удалить')}
+ ttsStop();try{await QR.clear();try{localStorage.removeItem('gh_audio_sig')}catch(e){}await audScan();toast('Записи удалены')}catch(e){toast('Не удалось удалить')}
  audRefresh()}
 /* уведомление и кнопки на экране блокировки (только в приложении) */
 let nKey='';
@@ -2270,7 +2283,7 @@ setTimeout(wgPush,800);setTimeout(wgOpen,500);
 
 /* ===== Кнопка «Обновление» (PWA) =====
    PWA_VER должен совпадать с номером в sw.js: const C='quran-vN' */
-window.PWA_VER='33';
+window.PWA_VER='34';
 let pwaSt='',pwaForce=0;
 function pwaLine(){return pwaSt||('Версия '+(APPV||APP_VER)+' · сборка '+PWA_VER)}
 async function pwaUpd(){
