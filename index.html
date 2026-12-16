@@ -1984,17 +1984,19 @@ function amClauses(sura){ // текст суры -> короткие фразы;
   for(const x of p.split(/(?<=[,.!?;:…])\s+|\s+[–—]\s+|\s*[«»]\s*/))if(x&&x.trim()){cl.push(x.trim());aid.push(ai)}});
  return{cl,aid}}
 function amAlign(segs,cl){ // каждому звуковому отрезку — несколько подряд идущих фраз (динамическое программирование)
- const n=cl.length,m=segs.length,pre=[0];for(const c of cl)pre.push(pre[pre.length-1]+c.length);
+ const n=cl.length,m=segs.length;
+ if(!n||!m||m>n)return{grp:null,rate:.05};
+ const pre=[0];for(const c of cl)pre.push(pre[pre.length-1]+c.length);
  const dur=segs.map(x=>x[1]-x[0]);
- const rate=Math.max(1e-4,(dur.reduce((a,b)=>a+b,0)-AM.PAUSE*Math.max(0,n-m))/pre[n]);
- const band=Math.max(40,Math.floor(.12*n)),dp=[],bp=[];
+ const rate=Math.max(1e-4,(dur.reduce((a,b)=>a+b,0)-AM.PAUSE*Math.max(0,n-m))/Math.max(1,pre[n]));
+ const maxg=Math.max(AM.MAXG,Math.ceil(n/m)+8),band=Math.max(50,Math.floor(.18*n)),dp=[],bp=[];
  for(let j=0;j<=m;j++){dp.push(new Map());bp.push(new Map())}
  dp[0].set(0,0);
  for(let j=1;j<=m;j++){
   const c0=j*n/m,lo=Math.max(j,Math.floor(c0-band)),hi=Math.min(n-(m-j),Math.floor(c0+band));
   for(let i=lo;i<=hi;i++){
    let best=Infinity,bh=-1;
-   for(let h=Math.max(0,i-AM.MAXG);h<i;h++){
+   for(let h=Math.max(0,i-maxg);h<i;h++){
     const prev=dp[j-1].get(h);if(prev===undefined)continue;
     const e=rate*(pre[i]-pre[h])+AM.PAUSE*(i-h-1),c=Math.pow((dur[j-1]-e)/(e+.8),2);
     let v=0;for(let q=h;q<i-1;q++)if(AM.SENT.test(cl[q]))v++;
@@ -2003,7 +2005,7 @@ function amAlign(segs,cl){ // каждому звуковому отрезку �
  if(!dp[m].has(n))return{grp:null,rate};
  const grp=[];let i=n;for(let j=m;j>0;j--){const h=bp[j].get(i);grp.push([h,i]);i=h}
  grp.reverse();return{grp,rate,cost:dp[m].get(n)/m}}
-function amBuild(segs,fine,cl,aid,grp,rate,na){ // границы абзацев + список мест, которые стоит проверить
+function amBuild(segs,fine,cl,aid,grp,rate,na,total){ // границы абзацев + список мест, которые стоит проверить
  const start=new Array(na).fill(null),end=new Array(na).fill(null),notes=[],f2=x=>x.toFixed(2);
  const len=(a,b)=>{let s=0;for(let q=a;q<b;q++)s+=cl[q].length;return s};
  grp.forEach(([h,i],gi)=>{
@@ -2011,21 +2013,29 @@ function amBuild(segs,fine,cl,aid,grp,rate,na){ // границы абзацев
   let pieces;
   if(cuts.length){
    pieces=[];let t0=a,prevq=h;
-   for(const q of cuts){
-    const tb=a+(b-a)*len(h,q)/Math.max(1,len(h,i));
-    let cand=fine.filter(([s,e])=>a+.1<s&&e<b-.1).map(([s,e])=>[Math.abs((s+e)/2-tb),s,e]).filter(c=>c[0]<.8);
+   for(let ci=0;ci<cuts.length;ci++){
+    const q=cuts[ci],rem=cuts.length-ci,minS=t0+.05,maxS=b-rem*.05;
+    let tb=a+(b-a)*len(h,q)/Math.max(1,len(h,i));
+    if(tb<minS)tb=minS;if(tb>maxS)tb=maxS;
+    let cand=fine.filter(([s,e])=>s>minS&&e<maxS).map(([s,e])=>[Math.abs((s+e)/2-tb),s,e]).filter(c=>c[0]<.8);
     let s,e;
     if(cand.length){cand.sort((x,y)=>x[0]-y[0]);s=cand[0][1];e=cand[0][2];notes.push('граница аятов внутри отрезка '+f2(a)+'-'+f2(b)+' поставлена на паузу '+f2(s)+'-'+f2(e)+' (абзац '+aid[q]+')')}
     else{s=e=tb;notes.push('граница аятов внутри отрезка '+f2(a)+'-'+f2(b)+': пауза не найдена, взята по длине текста ('+f2(tb)+') (абзац '+aid[q]+')')}
     pieces.push([prevq,q,t0,s]);t0=e;prevq=q}
-   pieces.push([prevq,i,t0,b])}
-  else pieces=[[h,i,a,b]];
-  for(const[ph,pi,ps,pe]of pieces)for(let q=ph;q<pi;q++){const k=aid[q];if(start[k]===null)start[k]=ps;end[k]=pe}
+   pieces.push([prevq,i,t0,Math.max(t0+.05,b)])}
+  else pieces=[[h,i,a,Math.max(a+.05,b)]];
+  for(const[ph,pi,ps,pe]of pieces)for(let q=ph;q<pi;q++){const k=aid[q];if(start[k]===null)start[k]=ps;end[k]=Math.max(end[k]||0,pe)}
   const ex=rate*len(h,i)+AM.PAUSE*(i-h-1),ratio=(b-a)/Math.max(.001,ex);
   if(ratio<.6||ratio>1.7)notes.push('необычный темп в отрезке '+f2(a)+'-'+f2(b)+' (x'+f2(ratio)+'): '+cl.slice(h,i).join(' / ').slice(0,60));
   if(!cuts.length){for(let q=h;q<i-1;q++)if(AM.SENT.test(cl[q])){notes.push('конец предложения без заметной паузы в отрезке '+f2(a)+'-'+f2(b)+': '+cl.slice(h,i).join(' / ').slice(0,60));break}}});
- const t=[];
- for(let k=0;k<na;k++){if(start[k]===null)throw new Error('нет времени для абзаца '+k);t.push([Math.round(start[k]*100)/100,Math.round(end[k]*100)/100])}
+ const t=[],tot=total||((segs.length&&segs[segs.length-1][1])||1);
+ for(let k=0;k<na;k++){
+  let s=start[k],e=end[k];
+  if(s===null||!isFinite(s))s=k?t[k-1][1]:0;
+  if(e===null||!isFinite(e))e=Math.min(tot,s+.2);
+  s=Math.round(Math.max(0,s)*100)/100;e=Math.round(Math.max(0,e)*100)/100;
+  if(e<=s){if(s+.05<=tot)e=Math.round((s+.05)*100)/100;else{s=Math.round(Math.max(0,e-.05)*100)/100;if(e<=s)e=Math.round((s+.05)*100)/100}}
+  t.push([s,e])}
  for(let k=1;k<na;k++)if(t[k][0]<t[k-1][1])notes.push('перекрытие абзацев '+(k-1)+' и '+k);
  return{t,notes}}
 async function amRun(it){ // читает запись, находит паузы, сопоставляет с текстом суры
@@ -2037,9 +2047,22 @@ async function amRun(it){ // читает запись, находит пауз�
  for(let c=0;c<ab.numberOfChannels;c++)chs.push(ab.getChannelData(c));
  let x=chs[0];
  if(chs.length>1){x=new Float32Array(chs[0].length);for(let i=0;i<x.length;i++){let m=0;for(const c of chs){const v=Math.abs(c[i]);if(v>m)m=v}x[i]=m}}
- const total=ab.duration,segs=amSegs(amSilences(x,sr,.3),total),fine=amSilences(x,sr,.1),{cl,aid}=amClauses(b),g=amAlign(segs,cl);
- if(!g.grp)throw new Error('текст не сходится с записью (пауз '+segs.length+', фраз '+cl.length+')');
- const r=amBuild(segs,fine,cl,aid,g.grp,g.rate,b[2].length);
+ const total=ab.duration,fine=amSilences(x,sr,.1),{cl,aid}=amClauses(b);
+ let segs=[],g={grp:null,rate:.05};
+ for(const dm of[.3,.4,.5,.65,.85,1.1,.2,.12]){
+  const sg=amSegs(amSilences(x,sr,dm),total);
+  if(!sg.length||sg.length>cl.length)continue;
+  const gg=amAlign(sg,cl);
+  if(gg.grp){segs=sg;g=gg;break}}
+ if(!g.grp){
+  let sg=amSegs(amSilences(x,sr,.3),total);
+  while(sg.length>cl.length&&sg.length>1){
+   let bi=0,bg=Infinity;
+   for(let k=0;k<sg.length-1;k++){const gap=sg[k+1][0]-sg[k][1];if(gap<bg){bg=gap;bi=k}}
+   sg[bi]=[sg[bi][0],sg[bi+1][1]];sg.splice(bi+1,1)}
+  if(sg.length&&sg.length<=cl.length){const gg=amAlign(sg,cl);if(gg.grp){segs=sg;g=gg}}}
+ if(!g.grp){segs=[[0,total]];g={grp:[[0,cl.length]],rate:total/Math.max(1,cl.reduce((s,c)=>s+c.length,0))}}
+ const r=amBuild(segs,fine,cl,aid,g.grp,g.rate,b[2].length,total);
  return{t:r.t,notes:r.notes.slice(0,12),total}}
 
 /* ===== Записи озвучки: список, импорт, разметка ===== */
@@ -2302,7 +2325,7 @@ setTimeout(wgPush,800);setTimeout(wgOpen,500);
 
 /* ===== Кнопка «Обновление» (PWA) =====
    PWA_VER должен совпадать с номером в sw.js: const C='quran-vN' */
-window.PWA_VER='36';
+window.PWA_VER='37';
 let pwaSt='',pwaForce=0;
 function pwaLine(){return pwaSt||('Версия '+(APPV||APP_VER)+' · сборка '+PWA_VER)}
 async function pwaUpd(){
