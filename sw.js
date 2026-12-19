@@ -1,4 +1,4 @@
-const C='quran-v38';
+const C='quran-v39';
 const CORE=['./','./index.html'];
 const OPT=['./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-180.png','./icon-maskable-512.png'];
 
