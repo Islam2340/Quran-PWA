@@ -135,6 +135,7 @@ input{width:100%;font:inherit;font-size:16px;padding:11px 12px;border-radius:10p
 #cf .bx{background:var(--bg);color:var(--fg);padding:18px 20px;border-radius:14px;width:min(86%,320px);text-align:center}
 #cf p{margin:0 0 12px;font-size:17px}#cf .row{justify-content:center;margin:0}
 .grp{font-size:13px;color:var(--ac);padding:14px 4px 4px}
+.ghm-bar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.ghm-bar .ch{height:34px;font-size:13px;padding:0 11px}.ghm-row{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--ln)}.ghm-chk{width:22px;height:22px;min-width:22px;border-radius:6px;border:1.5px solid var(--ln);display:flex;align-items:center;justify-content:center;font-size:14px;padding:0;cursor:pointer}.ghm-chk.on{background:var(--ac);border-color:var(--ac);color:var(--bg)}.ghm-chk.dis{opacity:.28;pointer-events:none}.ghm-inf{flex:1;min-width:0;cursor:pointer}.ghm-inf b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ghm-inf small{display:block;font-size:12px;opacity:.72;margin-top:2px}.ghm-tag{display:inline-block;padding:1px 6px;border-radius:6px;font-size:11px;border:1px solid var(--ln);margin-left:5px;vertical-align:1px}.ghm-tag.ok{border-color:var(--ac);color:var(--ac)}.ghm-tag.upd{background:color-mix(in srgb,var(--ac) 16%,transparent);border-color:var(--ac);color:var(--ac)}.ghm-act{display:flex;gap:4px;flex:none}.ghm-act button{width:36px;height:36px;min-width:36px;border:1px solid var(--ln);border-radius:9px;font-size:16px;display:flex;align-items:center;justify-content:center;padding:0}.ghm-foot{position:sticky;bottom:0;background:var(--bg);padding:10px 0 4px;border-top:1px solid var(--ln);margin-top:8px;display:flex;gap:8px}.ghm-foot .ch{flex:1;height:44px;font-size:15px}
 body[data-t=news]{--bg:#d9d6ce;--fg:#1f1d1a;--ac:#8a5a3b;--bar:#cfcbc2;--ln:rgba(40,35,30,.4);background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .3 0 0 0 0 .3 0 0 0 0 .3 0 0 0 .5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='.22'/></svg>")}
 body[data-t=night]{--bg:#1b1a18;--fg:#cfae72;--ac:#e0b565;--bar:#242220;--ln:rgba(200,170,110,.25)}
 body[data-t=gd]{--bg:#1e2432;--fg:#e8ebf1;--ac:#c9a96a;--bar:#262d3c;--ln:rgba(150,175,220,.25);background-image:linear-gradient(rgba(130,160,210,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(130,160,210,.06) 1px,transparent 1px);background-size:24px 24px}
@@ -713,7 +714,7 @@ let fromToc=0;
 function PT(k){P(k);fromToc=1}
 function P(k){try{getSelection().removeAllRanges()}catch(x){}{const b=$('#sb');if(b)b.style.display='none'}
  if(!srchRestoring){srchSaved=null;snX()}fromToc=0;$('#pn').classList.toggle('card',k=='toc');$('#pb').classList.remove('sets');$('#pm').style.display=k=='toc'?'':'none';$('#pt').style.paddingLeft=k=='toc'?'0':'';
- const pb=$('#pb'),T={toc:'Оглавление',find:'Поиск',bm:'Закладки и заметки',set:'Настройки',note:'Заметка',go:'Перейти к аяту',theme:'Выбор темы',hist:'История переходов',share:'Поделиться',mem:'Заучивание'};$('#pt').textContent=k=='toc'?'':T[k];pcur=k;$('#pn').classList.add('on');
+ const pb=$('#pb'),T={toc:'Оглавление',find:'Поиск',bm:'Закладки и заметки',set:'Настройки',note:'Заметка',go:'Перейти к аяту',theme:'Выбор темы',hist:'История переходов',share:'Поделиться',mem:'Заучивание',ghm:'Загрузка озвучки'};$('#pt').textContent=k=='toc'?'':T[k];pcur=k;$('#pn').classList.add('on');
  if(k=='toc'){const hr=st.o=='h';
  const row=s=>'<div class="it tr'+(s==st.s?' cur':'')+(AUD[s]?' au':'')+'" data-s='+s+' onclick="tocJump('+s+',0)"><span>'+B[s][0]+'. '+esc(B[s][1])+'</span><span class=ar>'+(hr?(OI[s]+1)+' · ':'')+AR[s]+'</span></div>';
  const cb=(on,t,v)=>'<button class="ch'+(on?' on':'')+'" onclick="O(\''+v+'\')">'+t+'</button>';
@@ -733,6 +734,7 @@ function P(k){try{getSelection().removeAllRanges()}catch(x){}{const b=$('#sb');i
 if(k=='hist'){pb.innerHTML=HI.length?HI.map((m,j)=>'<div class=it onclick="jump('+m.s+','+m.i+')"><small>'+B[m.s][0]+'. '+esc(B[m.s][1])+' · '+VN(m.s,m.i)+'</small> <span style="float:right" onclick="event.stopPropagation();hiDel('+j+')">✕</span><br>'+esc(m.x||'')+'</div>').join('')+'<div class=row style="margin-top:14px"><button class=ch onclick="hiClear()">Очистить историю</button></div>':'<div class=mu>История пока пуста. Здесь появятся места, откуда вы переходили через оглавление, поиск, закладки или «Перейти к аяту».</div>';pb.scrollTop=0}
   if(k=='share'){pb.innerHTML=shr?shTop(shr.a)+'<img id=shimg alt="" src="'+shr.png+'"><div class=scard style="margin:0 0 8px"><div class=ct>Оформление картинки</div><div class=shfr id=shfr>'+shFrThumbs(shr.c,shr.b)+'</div><div class=wsw id=shsw>'+shSwHtml(shr.c)+'</div><div class=sd id=shcn style="width:100%;text-align:center;margin:8px 0 0">'+shCn(shr.c)+'</div></div><div id=shdw style="position:sticky;bottom:-14px;z-index:2;background:var(--bg);padding:6px 0 4px;display:flex;flex-direction:column;align-items:center"><div class=mu style="padding:0 0 2px">Размер шрифта</div><div class=dmw style="width:100%"><div class="dm sm" id=shdm tabindex=0 role=group aria-label="Размер шрифта"><div class=dbody><div class=dband></div><div class=dcyl id=shw role=listbox></div></div></div></div></div>':'<div class=mu>Нечего отправлять</div>';pb.scrollTop=0;if(shr)mkDrum('shw',SHF.map(v=>v?String(v):'Авто'),Math.max(0,SHF.indexOf(shr.fp)),null,shApply)}
   if(k=='set'){settingsBuild(1)}
+  if(k=='ghm'){ghmOpen()}
  if(k=='mem')memOpen();else {mzTopBtnSync();tocTopBtnSync()}
 }
 function cap(){const r=vp.getBoundingClientRect(),d=st.mg,v=Math.round(d/2);let a=null;try{a=document.caretRangeFromPoint(r.left+d+6,r.top+v+8)}catch(e){}
@@ -1221,7 +1223,7 @@ function settingsBuild(reset){
   c=hd('Озвучка','Записанные голоса для чтения вслух. Для суры без записи кнопка воспроизведения неактивна.')
   +'<div class="scard rcard"><div class=ct>Прозрачность кнопок плеера · <b id=v4></b></div><div class=pvp><span class=tbb>'+IC.play+'</span><span class="tbb on">'+IC.pause+'</span><span class=tbb>'+IC.chain+'</span><span class=tbb><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></span></div><div class=rw><div class=rl id=r4></div><div class=rmk></div></div><div class=sd style="width:100%;text-align:center;margin:4px 0 0">Крутите линейку: чем больше значение, тем прозрачнее кнопки плеера.</div></div>'
   +'<div class=scard><div class=ct>Линия прогресса при прослушивании</div><div class="chs pvc">'+apOptHtml(1,'Горизонтальная над панелью')+apOptHtml(3,'Контурная по всей панели')+'</div><div class=sd style="width:100%;text-align:center;margin:6px 0 0">'+(['','Горизонтальная линия над панелью','Горизонтальная линия над панелью','Контурная линия по периметру панели'][st.apg||1])+'</div><div class=chs style="margin-top:8px;justify-content:center"><button class="ch'+(st.apb?' on':'')+'" onclick="apSetFloat('+(st.apb?0:1)+')">'+(st.apb?'Плавающая панель: ВКЛ':'Плавающая панель: ВЫКЛ')+'</button>'+(st.apb?'<button class=ch onclick="apResetPos()">Сбросить позицию</button>':'')+'</div><div class=sd style="width:100%;text-align:center;margin:6px 0 0">В плавающем режиме панель можно перетаскивать в любое место экрана.</div></div>'
-  +'<div class=scard><div class=ct>Набор записей</div><div class=sd id=audst style="width:100%;text-align:center;margin:0 0 8px">'+audStat()+'</div><div class=chs><button class=ch onclick="ghSyncAudio()">'+(ghNewList.length?'Скачать с GitHub (+'+ghNewList.length+')':'Обновить с GitHub')+'</button><button class=ch onclick="audImport(\'zip\')">Импорт ZIP</button><button class=ch onclick="audImport(\'dir\')">Импорт папки</button>'+(AUDRAW.length?'<button class=ch onclick="audAutoAll()">Разметить ('+AUDRAW.length+')</button>':'')+'<button class=ch onclick="audClear()">Удалить записи</button></div></div>'
+  +'<div class=scard><div class=ct>Набор записей</div><div class=sd id=audst style="width:100%;text-align:center;margin:0 0 8px">'+audStat()+'</div><div class=chs><button class=ch onclick="ghSyncAudio()">'+(ghNewList.length?'Скачать с GitHub (+'+ghNewList.length+')':'Обновить с GitHub')+'</button><button class=ch onclick="P(\'ghm\')">Выбрать суры</button><button class=ch onclick="audImport(\'zip\')">Импорт ZIP</button><button class=ch onclick="audImport(\'dir\')">Импорт папки</button>'+(AUDRAW.length?'<button class=ch onclick="audAutoAll()">Разметить ('+AUDRAW.length+')</button>':'')+'<button class=ch onclick="audClear()">Удалить записи</button></div></div>'
   +'<div class=scard><div class=ct>Как подключить</div><div class=sd style="width:100%">Положите записи сур в ZIP-архив или папку, назвав файлы по номеру суры: 61.mp3 или s061.mp3. Приложение само найдёт границы аятов (на суру уходит от нескольких секунд до минуты). Если рядом лежит файл s061.json с готовыми метками, он будет использован. Файлы копируются в память приложения, архив потом можно удалить.</div></div>'}
  if(stab=='wdg')c=wgBuild();
  if(stab=='oth')c=hd('Другое','Дополнительные параметры.')+hpCard()+dcard('Звук при кручении','sdr','Каждый вариант звучит при прокрутке — можно сразу послушать.')+card('Сброс','<button class="ch" onclick="RS()">'+(rsArm?'Нажмите ещё раз для сброса':'Сбросить настройки чтения')+'</button><div class=sd style="width:100%;margin:6px 0 0">Размер, интервал, отступы, режимы и жесты вернутся к исходным. Закладки, заметки и тема сохранятся.</div>')+(updNative()?card('Обновление','<div id=updbox style="width:100%">'+updBox()+'</div>'):'')+(!updNative()&&window.PWA_VER?card('Обновление','<div id=pwat class=sd style="width:100%;text-align:center;margin:0 0 8px">'+pwaLine()+'</div><button id=pwab class="ch on" style="width:100%;height:44px" onclick="pwaUpd()">'+(pwaForce?'Обновить принудительно':'Проверить обновление')+'</button>'):'')+(APPV?'<div class=sd style="width:100%;text-align:center;margin:12px 0 4px;opacity:.7">Коран+ · версия '+APPV+'</div>':'');
@@ -1610,6 +1612,17 @@ const QR=(()=>{
         tx.objectStore('files').clear();
         tx.objectStore('meta').clear();
         tx.oncomplete=()=>res();
+        tx.onerror=()=>rej(tx.error);
+      });
+    },
+
+    async removeAudio({n}){
+      const db=await openDB();
+      return new Promise((res,rej)=>{
+        const tx=db.transaction(['files','meta'],'readwrite');
+        tx.objectStore('files').delete(+n);
+        tx.objectStore('meta').delete(+n);
+        tx.oncomplete=()=>res({ok:true});
         tx.onerror=()=>rej(tx.error);
       });
     },
@@ -2134,45 +2147,36 @@ function ghSetRepo(){
 }
 function ghSigs(){try{return JSON.parse(localStorage.getItem('gh_audio_sig')||'{}')||{}}catch(e){return {}}}
 function ghSaveSigs(m){try{localStorage.setItem('gh_audio_sig',JSON.stringify(m||{}))}catch(e){}}
+let ghAllList=[],ghmSel=new Set(),ghmTab='all',ghmQ='',ghmLoading=0,ghmErr='';
+function ghFmtSz(b){if(!b)return'';if(b<1048576)return Math.max(1,Math.round(b/1024))+' КБ';return(b/1048576).toFixed(1)+' МБ'}
 async function ghFetchList(){
  const repo=ghRepo();
  if(!repo)throw new Error('Не указан репозиторий GitHub');
- const r=await fetch('https://api.github.com/repos/'+repo+'/releases/tags/audio-latest',{headers:{'Accept':'application/vnd.github+json'},cache:'no-store'});
+ const r=await fetch('https://raw.githubusercontent.com/'+repo+'/audio/manifest.json?t='+Date.now(),{cache:'no-store'});
  if(r.status===404)return [];
  if(!r.ok)throw new Error('GitHub HTTP '+r.status);
- const d=await r.json();
- let assets=d.assets||[];
- if(d.id&&assets.length>=100){
-  assets=[];
-  for(let p=1;p<=10;p++){
-   const ar=await fetch('https://api.github.com/repos/'+repo+'/releases/'+d.id+'/assets?per_page=100&page='+p,{headers:{'Accept':'application/vnd.github+json'},cache:'no-store'});
-   if(!ar.ok)break;
-   const part=await ar.json();
-   if(!Array.isArray(part)||!part.length)break;
-   assets=assets.concat(part);
-   if(part.length<100)break;
-  }
+ const man=await r.json()||{};
+ const base='https://raw.githubusercontent.com/'+repo+'/audio/';
+ const out=[];
+ for(const k of Object.keys(man)){
+  const n=+k;if(!n||n<1||n>114)continue;
+  const me=man[k]||{};
+  const ext=String(me.ext||'mp3').toLowerCase();
+  const pad=String(n).padStart(3,'0');
+  const file=String(me.file||('s'+pad+'.'+ext));
+  const sha=String(me.sha||'');
+  const size=+me.size||0;
+  const qv=sha?('?v='+encodeURIComponent(sha)):(size?('?v='+size):'');
+  out.push({
+   n,ext,name:file,size,sha,
+   url:base+file+qv,
+   jsonUrl:me.json?(base+'s'+pad+'.json'+qv):'',
+   sig:sha?('sha:'+sha):(size+'|'+file)
+  });
  }
- let man={};
- try{
-  const mr=await fetch('https://raw.githubusercontent.com/'+repo+'/audio/manifest.json?t='+Date.now(),{cache:'no-store'});
-  if(mr.ok)man=await mr.json()||{};
- }catch(e){}
- const auds={},metas={};
- for(const a of assets){
-  const m=String(a.name||'').match(/^(?:s|surah)?0*(\d{1,3})\.(mp3|m4a|aac|ogg|opus|wav|json)$/i);
-  if(!m)continue;
-  const n=+m[1];if(n<1||n>114)continue;
-  const ext=m[2].toLowerCase();
-  if(ext==='json')metas[n]=a.browser_download_url;
-  else{
-   const me=man[String(n)]||man[n];
-   const sha=(me&&me.sha)||'';
-   const sz=a.size||(me&&me.size)||0;
-   auds[n]={n,ext,url:a.browser_download_url,name:a.name,size:sz,sha,sig:sha?('sha:'+sha):(sz+'|'+(a.updated_at||''))};
-  }
- }
- return Object.values(auds).sort((a,b)=>a.n-b.n).map(x=>({...x,jsonUrl:metas[x.n]||''}));
+ out.sort((a,b)=>a.n-b.n);
+ ghAllList=out;
+ return out;
 }
 function ghDiff(list){
  const have=new Set(Object.keys(AUD).map(k=>+k+1));
@@ -2198,52 +2202,177 @@ async function ghCheckUpdates(silent){
   }else if(!silent){
    toast('Все доступные озвучки актуальны');
   }
-  if(stab==='aud'&&$('#pn').classList.contains('on'))settingsBuild();
+  if(pcur==='set'&&stab==='aud'&&$('#pn').classList.contains('on'))settingsBuild();
+  if(pcur==='ghm'&&$('#pn').classList.contains('on'))ghmRender();
  }catch(e){if(!silent)toast('Ошибка проверки GitHub: '+((e&&e.message)||e))}
 }
-async function ghSyncAudio(){
+async function ghDownloadItems(items,have,sigs){
+ let ok=0;
+ for(let i=0;i<items.length;i++){
+  const it=items[i];
+  const msg='Скачивание суры '+it.n+' ('+(i+1)+' из '+items.length+')…';
+  audMsg(msg);
+  const ghs=$('#ghmst');if(ghs)ghs.textContent=msg;
+  await QR.downloadAudio({n:it.n,ext:it.ext,url:it.url,v:it.sha||it.size||''});
+  if(it.jsonUrl){
+   try{
+    const jr=await fetch(it.jsonUrl,{cache:'no-store'});
+    if(jr.ok){await QR.writeMeta({n:it.n,json:await jr.text()})}
+   }catch(e){}
+  }else if(have.has(it.n)){
+   try{await QR.writeMeta({n:it.n,json:'{}'})}catch(e){}
+  }
+  sigs[it.n]=it.sig;ghSaveSigs(sigs);
+  ghmSel.delete(it.n);
+  ok++;
+ }
+ return ok;
+}
+async function ghSyncAudio(onlyNums){
  if(!QR){toast('Доступно только в приложении');return}
  if(audWork)return;
  if(!ghRepo()){ghSetRepo();if(!ghRepo())return}
  ttsStop();audWork=1;
+ if(pcur==='ghm')ghmRender();
  try{
-  audMsg('Проверка озвучек на GitHub…');
-  const list=await ghFetchList();
+  const stMsg='Проверка озвучек на GitHub…';
+  audMsg(stMsg);const ghs=$('#ghmst');if(ghs)ghs.textContent=stMsg;
+  const list=ghAllList.length&&onlyNums?ghAllList:await ghFetchList();
   const {todo,have,sigs}=ghDiff(list);
-  if(!todo.length){
-   ghNewList=[];audWork=0;audRefresh();
-   toast(list.length?'Все озвучки актуальны':'На GitHub пока нет озвучек (релиз audio-latest)');
+  let target=todo;
+  if(Array.isArray(onlyNums)&&onlyNums.length){
+   const want=new Set(onlyNums.map(Number));
+   target=list.filter(x=>want.has(x.n));
+  }
+  if(!target.length){
+   ghNewList=todo;audWork=0;audRefresh();if(pcur==='ghm')ghmRender();
+   toast(list.length?'Все озвучки актуальны':'На GitHub пока нет озвучек (manifest.json)');
    return;
   }
-  let ok=0;
-  for(let i=0;i<todo.length;i++){
-   const it=todo[i];
-   audMsg('Скачивание суры '+it.n+' ('+(i+1)+' из '+todo.length+')…');
-   await QR.downloadAudio({n:it.n,ext:it.ext,url:it.url,v:it.sha||it.size||''});
-   if(it.jsonUrl){
-    try{
-     let ju=it.jsonUrl;
-     const jm=String(ju).match(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/releases\/download\/audio-latest\/(.+)$/i);
-     if(jm&&!window.Android)ju='https://raw.githubusercontent.com/'+jm[1]+'/audio/'+jm[2]+'?v='+encodeURIComponent(it.sha||Date.now());
-     const jr=await fetch(ju,{cache:'no-store'});if(jr.ok){await QR.writeMeta({n:it.n,json:await jr.text()})}
-    }catch(e){}
-   }else if(have.has(it.n)){
-    try{await QR.writeMeta({n:it.n,json:'{}'})}catch(e){}
-   }
-   sigs[it.n]=it.sig;ghSaveSigs(sigs);
-   ok++;
-  }
-  ghNewList=[];
+  const ok=await ghDownloadItems(target,have,sigs);
   audWork=0;
   await audScan();
+  ghNewList=ghDiff(list).todo;
   toast('Загружено сур: '+ok);
   audRefresh();
-  if(AUDRAW.length)await audAutoAll();
+  if(pcur==='ghm')ghmRender();
+  if(AUDRAW.length){
+   await audAutoAll();
+   ghNewList=ghDiff(list).todo;
+   if(pcur==='ghm')ghmRender();
+  }
  }catch(e){
   audWork=0;
   toast('Ошибка загрузки: '+((e&&e.message)||e));
   audRefresh();
+  if(pcur==='ghm')ghmRender();
  }
+}
+async function audDeleteOne(n){
+ if(!QR||audWork)return;
+ if(!confirm('Удалить запись суры '+n+' из памяти приложения?'))return;
+ ttsStop();
+ try{
+  if(QR.removeAudio)await QR.removeAudio({n:+n});
+  else throw new Error('обновите APK для удаления по одной суре');
+  const sigs=ghSigs();delete sigs[n];ghSaveSigs(sigs);
+  await audScan();
+  if(ghAllList.length)ghNewList=ghDiff(ghAllList).todo;
+  toast('Запись суры '+n+' удалена');
+  audRefresh();
+  if(pcur==='ghm')ghmRender();
+ }catch(e){toast('Не удалось удалить: '+((e&&e.message)||e))}
+}
+async function ghmOpen(force){
+ ghmErr='';
+ if(force||!ghAllList.length){
+  ghmLoading=1;ghmRender();
+  try{
+   const list=await ghFetchList();
+   ghNewList=ghDiff(list).todo;
+  }catch(e){ghmErr=String((e&&e.message)||e)}
+  finally{ghmLoading=0}
+ }
+ ghmRender();
+}
+function ghmToggle(n){
+ if(audWork)return;
+ if(ghmSel.has(n))ghmSel.delete(n);else ghmSel.add(n);
+ ghmRender();
+}
+function ghmSetTab(t){ghmTab=t;ghmRender()}
+function ghmSetQ(v){ghmQ=v;ghmRender(1)}
+function ghmSelNew(){
+ if(audWork)return;
+ const {todo}=ghDiff(ghAllList);
+ todo.forEach(x=>ghmSel.add(x.n));
+ ghmRender();
+}
+function ghmSelClear(){ghmSel.clear();ghmRender()}
+function ghmSyncSel(){
+ const arr=Array.from(ghmSel).sort((a,b)=>a-b);
+ if(!arr.length){toast('Выберите хотя бы одну суру');return}
+ ghSyncAudio(arr);
+}
+function ghmRender(keepFocus){
+ if(pcur!=='ghm')return;
+ const pb=$('#pb');
+ const qEl=keepFocus?$('#ghmq'):null;
+ const curPos=qEl?qEl.selectionStart:0;
+ const byN={};for(const x of ghAllList)byN[x.n]=x;
+ const {todo,have}=ghDiff(ghAllList);
+ const todoSet=new Set(todo.map(x=>x.n));
+ const rawSet=new Set(AUDRAW.map(x=>x.n));
+ let dlSz=0;for(const k of Object.keys(AUDSIZE))dlSz+=+AUDSIZE[k]||0;
+ let selSz=0;ghmSel.forEach(n=>{if(byN[n])selSz+=byN[n].size||0});
+ const q=ghmQ.trim().toLowerCase();
+ let rows='';
+ let shown=0;
+ for(let n=1;n<=114;n++){
+  const b=B[n-1];if(!b)continue;
+  const gh=byN[n];
+  const isHave=have.has(n);
+  const isUpd=todoSet.has(n);
+  const isRaw=rawSet.has(n);
+  const isSel=ghmSel.has(n);
+  if(ghmTab==='new'&&!isUpd)continue;
+  if(ghmTab==='have'&&!isHave)continue;
+  if(ghmTab==='sel'&&!isSel)continue;
+  if(q&&!(String(n).includes(q)||b[1].toLowerCase().includes(q)))continue;
+  shown++;
+  let tag='';
+  if(isRaw)tag='<span class="ghm-tag upd">Ждёт разметки</span>';
+  else if(isHave&&isUpd)tag='<span class="ghm-tag upd">Обновление</span>';
+  else if(isHave)tag='<span class="ghm-tag ok">Загружено</span>';
+  else if(!gh)tag='<span class="ghm-tag">Нет на GitHub</span>';
+  const szTxt=gh&&gh.size?ghFmtSz(gh.size):(AUDSIZE[n]?ghFmtSz(AUDSIZE[n]):'');
+  const sub=b[2].length+' аят.'+(szTxt?' · '+szTxt:'');
+  const chkCls='ghm-chk'+(isSel?' on':'')+(!gh?' dis':'');
+  const act=(gh&&(!isHave||isUpd)?'<button onclick="ghSyncAudio(['+n+'])" title="Скачать">&#8595;</button>':'')
+   +(isHave?'<button onclick="audDeleteOne('+n+')" title="Удалить">&#128465;</button>':'');
+  rows+='<div class=ghm-row>'
+   +'<button class="'+chkCls+'" onclick="ghmToggle('+n+')">'+(isSel?'&#10003;':'')+'</button>'
+   +'<div class=ghm-inf onclick="'+(gh?'ghmToggle('+n+')':'')+'"><b>'+n+'. '+esc(b[1])+tag+'</b><small>'+sub+'</small></div>'
+   +'<div class=ghm-act>'+act+'</div></div>';
+ }
+ const stTxt=ghmLoading?'Загрузка списка с GitHub…':(ghmErr?'Ошибка: '+esc(ghmErr):('Загружено: '+have.size+' из 114'+(dlSz?' ('+ghFmtSz(dlSz)+')':'')+' · На GitHub: '+ghAllList.length+(todo.length?' · Новых/обновл.: '+todo.length:'')));
+ pb.innerHTML=
+  '<div class=scard><div class=sd id=ghmst style="margin:0 0 8px;text-align:center">'+stTxt+'</div>'
+  +'<div class=chs style="justify-content:center">'
+  +'<button class=ch onclick="ghSyncAudio()"'+(audWork?' disabled':'')+'>'+(todo.length?'Скачать все новые ('+todo.length+')':'Проверить обновления')+'</button>'
+  +'<button class=ch onclick="ghmOpen(1)"'+(audWork||ghmLoading?' disabled':'')+'>Обновить список</button>'
+  +'</div></div>'
+  +'<input id=ghmq type=search placeholder="Поиск суры по номеру или названию…" value="'+esc(ghmQ)+'" oninput="ghmSetQ(this.value)">'
+  +'<div class=ghm-bar>'
+  +'<button class="ch'+(ghmTab==='all'?' on':'')+'" onclick="ghmSetTab(\'all\')">Все (114)</button>'
+  +'<button class="ch'+(ghmTab==='new'?' on':'')+'" onclick="ghmSetTab(\'new\')">Новые ('+todo.length+')</button>'
+  +'<button class="ch'+(ghmTab==='have'?' on':'')+'" onclick="ghmSetTab(\'have\')">Загруженные ('+have.size+')</button>'
+  +'<button class="ch'+(ghmTab==='sel'?' on':'')+'" onclick="ghmSetTab(\'sel\')">Выбранные ('+ghmSel.size+')</button>'
+  +'</div>'
+  +(todo.length||ghmSel.size?'<div class=ghm-bar>'+(todo.length?'<button class=ch onclick="ghmSelNew()">Выбрать все новые</button>':'')+(ghmSel.size?'<button class=ch onclick="ghmSelClear()">Снять выбор</button>':'')+'</div>':'')
+  +(shown?rows:'<div class=mu style="text-align:center;padding:24px 0">Ничего не найдено</div>')
+  +(ghmSel.size?'<div class=ghm-foot><button class="ch on" onclick="ghmSyncSel()"'+(audWork?' disabled':'')+'>Скачать выбранные ('+ghmSel.size+(selSz?' · '+ghFmtSz(selSz):'')+')</button></div>':'');
+ if(keepFocus){const ne=$('#ghmq');if(ne){ne.focus();try{ne.setSelectionRange(curPos,curPos)}catch(e){}}}
 }
 setTimeout(()=>{if(ghRepo())ghCheckUpdates(true)},3500);
 
@@ -2325,7 +2454,7 @@ setTimeout(wgPush,800);setTimeout(wgOpen,500);
 
 /* ===== Кнопка «Обновление» (PWA) =====
    PWA_VER должен совпадать с номером в sw.js: const C='quran-vN' */
-window.PWA_VER='37';
+window.PWA_VER='38';
 let pwaSt='',pwaForce=0;
 function pwaLine(){return pwaSt||('Версия '+(APPV||APP_VER)+' · сборка '+PWA_VER)}
 async function pwaUpd(){
