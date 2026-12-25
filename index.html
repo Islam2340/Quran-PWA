@@ -622,7 +622,7 @@ const mkr=(s,k)=>{const o=st.nt[s+':'+k];return o&&o.t?'<span class=mk onclick="
 if(st.an=='flip')st.an='slide';if(st.al=='right')st.al='left';
 const BAN='<div style="position:relative;color:var(--ac);margin:0 0 14px"><svg viewBox="0 0 680 230" style="display:block;width:100%;height:auto" aria-hidden="true"><g><path d="M14 92V36Q14 14 36 14H92" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M30 76V46Q30 30 46 30H76" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M52 52q0-12 11-12q10 0 10 9q0 8-8 8" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="22" cy="22" r="3.4" fill="currentColor"/></g><g transform="translate(680 0) scale(-1 1)"><path d="M14 92V36Q14 14 36 14H92" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M30 76V46Q30 30 46 30H76" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M52 52q0-12 11-12q10 0 10 9q0 8-8 8" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="22" cy="22" r="3.4" fill="currentColor"/></g><g transform="translate(0 230) scale(1 -1)"><path d="M14 92V36Q14 14 36 14H92" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M30 76V46Q30 30 46 30H76" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M52 52q0-12 11-12q10 0 10 9q0 8-8 8" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="22" cy="22" r="3.4" fill="currentColor"/></g><g transform="translate(680 230) scale(-1 -1)"><path d="M14 92V36Q14 14 36 14H92" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M30 76V46Q30 30 46 30H76" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M52 52q0-12 11-12q10 0 10 9q0 8-8 8" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="22" cy="22" r="3.4" fill="currentColor"/></g><path d="M120 14H312M368 14H560M120 216H312M368 216H560" stroke="currentColor" stroke-width="1.4"/><path d="M340 5L349 14L340 23L331 14z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M340 207L349 216L340 225L331 216z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="326" cy="14" r="2.2" fill="currentColor"/><circle cx="326" cy="216" r="2.2" fill="currentColor"/><circle cx="354" cy="14" r="2.2" fill="currentColor"/><circle cx="354" cy="216" r="2.2" fill="currentColor"/></svg><div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--fg);text-align:center;padding:2px 0"><div style="font:italic 700 clamp(22px,7.6vw,31px) Georgia,\'Times New Roman\',serif;color:var(--fg)">Священный Коран</div><svg width="150" height="16" viewBox="0 0 150 16" style="margin-top:6px;color:var(--ac)"><path d="M0 8H62M88 8H150" stroke="currentColor" stroke-width="1.2"/><path d="M75 1L82 8L75 15L68 8z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="55" cy="8" r="1.8" fill="currentColor"/><circle cx="95" cy="8" r="1.8" fill="currentColor"/></svg><div style="font:13.5px system-ui,sans-serif;margin-top:6px;opacity:.85">в переводе И. Ю. Крачковского</div></div></div>';
 const cum=[];let tot=0;B.forEach(b=>{cum.push(tot);tot+=b[2].length});
-let W=0,H=0,pg=0,pages=1,NI,tm;
+let W=0,H=0,pg=0,pages=1,NI,scTm,rsTm,dqTm,hlTm,hlTarget=null;
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;'),nz=s=>s.toLowerCase().replace(/ё/g,'е');
 function fmt(p){let l='',t=p;const m=/^(\d+\s*\(\d+\)\.?|\d+\.|\(\d+\)\.)\s/.exec(p);if(m){l='<b class=n>'+m[1]+'</b> ';t=p.slice(m[0].length)}
  return l+esc(t).replace(/\*([^*]+)\*/g,'<em>$1</em>').replace(/\((\d+)\)(\.?)/g,'<b class=n>($1)$2</b>')}
@@ -641,7 +641,7 @@ function render(i,hl,last){
  bk.innerHTML='<h2>Сура '+b[0]+'. '+esc(b[1])+'<button class=sp onclick="spPlay()" aria-label="Читать суру с начала"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg></button></h2>'+b[2].map((p,k)=>'<p data-k='+k+pc(st.s,k,p)+'>'+fmt(p)+mkr(st.s,k)+'</p>').join('')+(st.m=='scroll'?nav:'');
  whAll();AN=null;lay();$('#ti').textContent=b[0]+'. '+b[1];fitTi();
  if(last&&st.m=='page')setPage(1e4);else go(i);
- if(hl!=null){const e=bk.querySelector('[data-k="'+hl+'"]');if(e){e.classList.add('hl');setTimeout(()=>e.classList.remove('hl'),3000)}}
+ clearTimeout(hlTm);hlTarget=null;if(hl!=null){const e=bk.querySelector('[data-k="'+hl+'"]');if(e){e.classList.add('hl');hlTarget={s:st.s,k:hl,until:Date.now()+3000};hlTm=setTimeout(()=>{e.classList.remove('hl');if(hlTarget&&hlTarget.k===hl)hlTarget=null},3000)}}
 }
 function go(i){
  const e=bk.querySelector('[data-k="'+i+'"]');
@@ -689,13 +689,13 @@ let srchSaved=null,srchRestoring=0;
 
 function fitTi(){const e=$('#ti');if(!e)return;e.style.fontSize='';let f=parseFloat(getComputedStyle(e).fontSize)||15;while(e.scrollWidth>e.clientWidth+1&&f>9){f-=.5;e.style.fontSize=f+'px'}}
 addEventListener('resize',()=>setTimeout(fitTi,250));new MutationObserver(()=>setTimeout(fitTi,0)).observe(document.body,{attributes:true,attributeFilter:['data-t']});if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitTi);
-let srchList=[],srchIdx=-1,SRH=[];
+let srchList=[],srchIdx=-1,SRH=[],srhBusy=0;
 try{SRH=JSON.parse(localStorage.getItem('rdsh')||'[]').filter(x=>typeof x==='string'&&x.trim().length>=2)}catch(e){SRH=[]}
 function srhSave(){try{localStorage.setItem('rdsh',JSON.stringify(SRH))}catch(e){}}
-function srhPush(raw){const t=String(raw||'').trim();if(nz(t).length<2)return;const k=t.toLowerCase();SRH=SRH.filter(x=>x.toLowerCase()!==k);SRH.unshift(t);if(SRH.length>20)SRH.length=20;srhSave()}
+function srhPush(raw){const t=String(raw||'').replace(/\s+/g,' ').trim();if(nz(t).length<2)return;const k=t.toLowerCase();SRH=SRH.filter(x=>x.toLowerCase()!==k);SRH.unshift(t);if(SRH.length>20)SRH.length=20;srhSave()}
 function srhDel(j){SRH.splice(j,1);srhSave();srhRender()}
 function srhClear(){SRH=[];srhSave();srhRender()}
-function srhPick(j){const v=SRH[j];if(!v)return;const q=$('#q');if(!q)return;q.value=v;q.blur();if(pcur=='toc')tocS();else dq()}
+function srhPick(j){const v=SRH[j];if(!v)return;const q=$('#q');if(!q)return;srhBusy=0;q.blur();q.value=v;setTimeout(()=>{if(q&&q.value!==v){q.value=v;if(pcur=='toc')tocS(1);else dq(1)}},30);if(pcur=='toc')tocS(1);else dq(1)}
 function srhRender(){
  const r=$('#res');
  if(pcur=='find'&&r){
@@ -711,11 +711,11 @@ function srhRender(){
  if(tsh){
   const q=$('#q'),empty=!q||!q.value.trim();
   if(SRH.length&&empty){
-   tsh.innerHTML=SRH.slice(0,12).map((v,j)=>'<button type=button class=ch onmousedown="event.preventDefault()" onclick="srhPick('+j+')">'+esc(v)+'<i onclick="event.stopPropagation();srhDel('+j+')">×</i></button>').join('');
+   tsh.innerHTML=SRH.slice(0,12).map((v,j)=>'<button type=button class=ch onpointerdown="srhBusy=Date.now()+450" onclick="srhPick('+j+')">'+esc(v)+'<i onpointerdown="event.stopPropagation();srhBusy=Date.now()+450" onclick="event.stopPropagation();srhDel('+j+')">×</i></button>').join('');
   }else{tsh.innerHTML='';tsh.classList.remove('on')}
  }
 }
-function jumpS(s,k){const q=$('#q');if(q)srhPush(q.value);srchSaved=q?{q:q.value,sc:$('#pb').scrollTop}:null;srchIdx=srchList.findIndex(a=>a[0]==s&&a[1]==k);jump(s,k);snShow()}
+function jumpS(s,k){const q=$('#q');if(q){q.blur();srhPush(q.value)}srchSaved=q?{q:q.value,sc:$('#pb').scrollTop}:null;srchIdx=srchList.findIndex(a=>a[0]==s&&a[1]==k);jump(s,k);snShow()}
 function snClampPos(x,y){
  const e=$('#sn'),vw=document.documentElement.clientWidth||window.innerWidth||360,vh=window.innerHeight||640;
  const w=(e&&e.offsetWidth)||196,h=(e&&e.offsetHeight)||48,pad=8;
@@ -763,7 +763,7 @@ snBindDrag(e);
 e.innerHTML='<button onclick="snGo(-1)" aria-label="Предыдущий результат">‹</button><span>'+(srchIdx+1)+' из '+srchList.length+'</span><button onclick="snGo(1)" aria-label="Следующий результат">›</button><button class="sx" onclick="snX()" aria-label="Закрыть">×</button>';e.style.display='flex';snPosSync()}
 function snGo(d){const i=srchIdx+d;if(i<0||i>=srchList.length)return;srchIdx=i;const a=srchList[i];hiSkip=1;try{jump(a[0],a[1])}finally{hiSkip=0}snShow();softVibe()}
 function snX(){const e=$('#sn');if(e)e.style.display='none'}
-function restoreSearch(o){snX();srchRestoring=1;try{P('find')}finally{srchRestoring=0}const q=$('#q');q.value=o.q;q.blur();dq();setTimeout(()=>{$('#pb').scrollTop=o.sc},330)}
+function restoreSearch(o){snX();srchRestoring=1;try{P('find')}finally{srchRestoring=0}const q=$('#q');q.blur();q.value=o.q;dq(1);setTimeout(()=>{$('#pb').scrollTop=o.sc},60)}
 let lt=null,tuT=0;
 let px,py;
 vp.addEventListener('pointerdown',e=>{px=e.clientX;py=e.clientY});
@@ -787,10 +787,10 @@ function CP(){const g=getSelection(),k=selK,p=k!=null?bk.querySelector('[data-k=
  if(!t)return;t+=ref;
  const done=()=>{toast('Скопировано');try{getSelection().removeAllRanges()}catch(x){}};
  try{navigator.clipboard.writeText(t).then(done).catch(()=>cpFb(t,done))}catch(x){cpFb(t,done)}}
-vp.addEventListener('scroll',()=>{if(st.m=='page'&&vp.scrollLeft)vp.scrollLeft=0;clearTimeout(tm);tm=setTimeout(upd,150)});
+vp.addEventListener('scroll',()=>{if(st.m=='page'&&vp.scrollLeft)vp.scrollLeft=0;clearTimeout(scTm);scTm=setTimeout(upd,150)});
 addEventListener('keydown',e=>{if($('#pn').classList.contains('on')){if(e.key=='Escape')X();return}
  if(e.key=='ArrowRight'||e.key==' ')turn(1);if(e.key=='ArrowLeft')turn(-1)});
-addEventListener('resize',()=>{clearTimeout(tm);tm=setTimeout(relay,200)});
+addEventListener('resize',()=>{clearTimeout(rsTm);rsTm=setTimeout(relay,200)});
 function X(){$('#pn').classList.remove('on');mzTopBtnSync();tocTopBtnSync()}
 let fromToc=0;
 function PT(k){P(k);fromToc=1}
@@ -822,12 +822,12 @@ if(k=='hist'){pb.innerHTML=HI.length?HI.map((m,j)=>'<div class=it onclick="jump(
 function cap(){const r=vp.getBoundingClientRect(),d=st.mg,v=Math.round(d/2);let a=null;try{a=document.caretRangeFromPoint(r.left+d+6,r.top+v+8)}catch(e){}
  if(a&&bk.contains(a.startContainer)){const n=a.startContainer;if(n.nodeType==3&&a.startOffset<n.length)a.setEnd(n,a.startOffset+1);return a}return null}
 function relay(){
- if(st.m!='page'){lay();return}
+ if(st.m!='page'){lay();if(hlTarget&&hlTarget.s===st.s&&Date.now()<hlTarget.until)go(hlTarget.k);return}
  const a=(AN&&ANp===pg)?AN:cap();
  bk.style.transition='none';lay();bk.style.transition='none';
- let p=null;if(a){const r=a.getBoundingClientRect(),b=bk.getBoundingClientRect();if(r.width||r.height)p=Math.floor((r.left-b.left+2)/W)}
- if(p==null)go(st.i);else setPage(p);
- AN=a;ANp=pg;
+ if(hlTarget&&hlTarget.s===st.s&&Date.now()<hlTarget.until){go(hlTarget.k);AN=null}
+ else{let p=null;if(a){const r=a.getBoundingClientRect(),b=bk.getBoundingClientRect();if(r.width||r.height)p=Math.floor((r.left-b.left+2)/W)}
+ if(p==null)go(st.i);else setPage(p);AN=a;ANp=pg}
  requestAnimationFrame(()=>requestAnimationFrame(()=>{bk.style.transition=(st.m=='page'&&st.an=='slide')?'':'none'}))}
 function TU(){document.body.classList.toggle('hide')}
 vp.addEventListener('touchstart',e=>{const t=e.touches[0];bt={y:t.clientY,x:t.clientX,t:Date.now(),on:0,b:cb()};brG=0},{passive:true});
@@ -1346,8 +1346,8 @@ function ft(){const q=nz($('#q').value.trim());document.querySelectorAll('#pb .i
 const tk=s=>nz(s).replace(/[^\p{L}\p{N}]+/gu,' ').trim().split(' ').filter(Boolean);
 const pf=w=>w.length>=7?w.slice(0,-2):w.length>=5?w.slice(0,-1):w;
 let NW;
-function SM(v){const q=$('#q').value;st.sm=v;sv();P('find');$('#q').value=q;dq()}
-function dq(){clearTimeout(tm);tm=setTimeout(()=>{
+function SM(v){const q=$('#q').value;st.sm=v;sv();P('find');$('#q').value=q;dq(1)}
+function dq(imm){clearTimeout(dqTm);const run=()=>{
  const full=$('#q').value,raw=full.trim(),r=$('#res');
  if(nz(raw).length<2){srhRender();return}
  let n=0,h='';const L=[];
@@ -1370,7 +1370,7 @@ function dq(){clearTimeout(tm);tm=setTimeout(()=>{
    h+='<div class=it onclick="jumpS('+s+','+k+')"><small>'+B[s][0]+'. '+esc(B[s][1])+(m<T.length?' · частично':'')+'</small><br>'+(a?'…':'')+esc(o.slice(a,a+200)).replace(g,y=>'<mark>'+y+'</mark>')+'</div>'});
   n=res.length;
  }
- srchList=L;r.className='';r.innerHTML=n?'<div class=mu>Найдено: '+(n>=300&&st.sm=='x'?'300+':n)+(st.sm=='f'&&n>300?' (показаны первые 300)':'')+'</div>'+h:'<div class=mu>Ничего не найдено</div>'},250)}
+ srchList=L;r.className='';r.innerHTML=n?'<div class=mu>Найдено: '+(n>=300&&st.sm=='x'?'300+':n)+(st.sm=='f'&&n>300?' (показаны первые 300)':'')+'</div>'+h:'<div class=mu>Ничего не найдено</div>'};if(imm)run();else dqTm=setTimeout(run,250)}
 function addBm(){const x=B[st.s][2][st.i]||'';st.bm.unshift({s:st.s,i:st.i,x:x.slice(0,70)});sv();toast('Закладка добавлена');P('bm')}
 function delBm(j){st.bm.splice(j,1);sv();P('bm')}
 
@@ -1378,7 +1378,7 @@ function delBm(j){st.bm.splice(j,1);sv();P('bm')}
 const ARN=["الفاتحة", "البقرة", "آل عمران", "النساء", "المائدة", "الأنعام", "الأعراف", "الأنفال", "التوبة", "يونس", "هود", "يوسف", "الرعد", "إبراهيم", "الحجر", "النحل", "الإسراء", "الكهف", "مريم", "طه", "الأنبياء", "الحج", "المؤمنون", "النور", "الفرقان", "الشعراء", "النمل", "القصص", "العنكبوت", "الروم", "لقمان", "السجدة", "الأحزاب", "سبأ", "فاطر", "يس", "الصافات", "ص", "الزمر", "غافر", "فصلت", "الشورى", "الزخرف", "الدخان", "الجاثية", "الأحقاف", "محمد", "الفتح", "الحجرات", "ق", "الذاريات", "الطور", "النجم", "القمر", "الرحمن", "الواقعة", "الحديد", "المجادلة", "الحشر", "الممتحنة", "الصف", "الجمعة", "المنافقون", "التغابن", "الطلاق", "التحريم", "الملك", "القلم", "الحاقة", "المعارج", "نوح", "الجن", "المزمل", "المدثر", "القيامة", "الإنسان", "المرسلات", "النبأ", "النازعات", "عبس", "التكوير", "الانفطار", "المطففين", "الانشقاق", "البروج", "الطارق", "الأعلى", "الغاشية", "الفجر", "البلد", "الشمس", "الليل", "الضحى", "الشرح", "التين", "العلق", "القدر", "البينة", "الزلزلة", "العاديات", "القارعة", "التكاثر", "العصر", "الهمزة", "الفيل", "قريش", "الماعون", "الكوثر", "الكافرون", "النصر", "المسد", "الإخلاص", "الفلق", "الناس"];
 const RNF={0:'Открывающая книгу',2:'Семейство Имрана',14:'Ал-Хиджр',19:'Та Ха',35:'Йа Син',93:'Разве Мы не раскрыли'};
 const NTHERO='<div class=nth><div class=ntt><div class=ntn>Священный Коран</div><svg class=nto viewBox="0 0 240 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M0 12H100"/><path d="M140 12H240"/><rect x="109" y="1" width="22" height="22" transform="rotate(45 120 12) scale(.62) translate(73 7)"/></g><circle cx="102" cy="12" r="2.2" fill="currentColor"/><circle cx="138" cy="12" r="2.2" fill="currentColor"/></svg><div class=nts>в переводе И. Ю. Крачковского</div></div></div>';
-const NTSRCH='<label class=nsr><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input id=q type=text placeholder="Поиск" autocomplete=off autocorrect=off spellcheck=false enterkeyhint=search oninput="tocS()" onfocus="srhRender();if(SRH.length&&!this.value.trim())$(\'#tsh\').classList.add(\'on\')" onblur="setTimeout(()=>{const t=$(\'#tsh\');if(t)t.classList.remove(\'on\')},160)" onkeydown="if(event.keyCode==13){srhPush(this.value);this.blur()}" aria-label="Поиск"></label><div id=tsh class=tsh></div>';
+const NTSRCH='<label class=nsr><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input id=q type=text placeholder="Поиск" autocomplete=off autocorrect=off spellcheck=false enterkeyhint=search oninput="tocS()" onfocus="srhRender();if(SRH.length&&!this.value.trim())$(\'#tsh\').classList.add(\'on\')" onblur="setTimeout(()=>{if(Date.now()<srhBusy)return;const t=$(\'#tsh\');if(t)t.classList.remove(\'on\')},220)" onkeydown="if(event.keyCode==13){srhPush(this.value);this.blur()}" aria-label="Поиск"></label><div id=tsh class=tsh></div>';
 function dn(s){return RNF[s]||nc(B[s][1])}
 const AYC=[];
 function ayc(s){if(AYC[s]!=null)return AYC[s];let m=0;for(const p of ayn(s))for(const x of p)if(x>m)m=x;return AYC[s]=m}
@@ -1389,8 +1389,8 @@ function tocTopBtnSync(){const b=document.getElementById('toctop');if(!b)return;
 function tocTop(){const l=document.getElementById('ntl');if(l)l.scrollTo({top:0,behavior:'smooth'})}
 function tocWire(){const l=document.getElementById('ntl'),sh=document.querySelector('.nsh'),h=document.querySelector('.nth');if(!l)return;if(!document.getElementById('toctop')){const btn=document.createElement('button');btn.id='toctop';btn.type='button';btn.className='toctop';btn.setAttribute('aria-label','В начало оглавления');btn.title='В начало';btn.textContent='↑';btn.onclick=tocTop;document.body.appendChild(btn)}const R=h?Math.round(h.offsetHeight*.36):0;let raf=0;l.addEventListener('scroll',()=>{tocTopBtnSync();if(!sh||!h||raf)return;raf=requestAnimationFrame(()=>{raf=0;sh.style.marginTop=(-10-Math.min(R,Math.max(0,l.scrollTop*.9)))+'px'})},{passive:true});tocTopBtnSync()}
 function tocChips(){document.querySelectorAll('#tres .ch').forEach((b,j)=>b.classList.toggle('on',(j==1)==(st.sm=='f')))}
-function TSM(i){st.sm=i?'f':'x';sv();tocChips();dq()}
-function tocS(){const q=document.getElementById('q'),tr=document.getElementById('tres'),l=document.getElementById('ntl'),tb=document.querySelector('.ntabs');if(!q||!tr||!l)return;const on=q.value.trim().length>0;if(on&&!tr.dataset.b){tr.innerHTML='<div class=row style="margin:6px 0 8px"><button class=ch onclick=TSM(0)>Дословно</button><button class=ch onclick=TSM(1)>Нестрого</button></div><div id=res class=mu></div>';tr.dataset.b=1}tr.hidden=!on;l.style.display=on?'none':'';if(tb)tb.style.display=on?'none':'';if(on){const t=$('#tsh');if(t)t.classList.remove('on');tocChips();dq();tr.scrollTop=0}else{srhRender();const t=$('#tsh');if(t&&SRH.length&&document.activeElement===q)t.classList.add('on')}tocTopBtnSync()}
+function TSM(i){st.sm=i?'f':'x';sv();tocChips();dq(1)}
+function tocS(imm){const q=document.getElementById('q'),tr=document.getElementById('tres'),l=document.getElementById('ntl'),tb=document.querySelector('.ntabs');if(!q||!tr||!l)return;const on=q.value.trim().length>0;if(on&&!tr.dataset.b){tr.innerHTML='<div class=row style="margin:6px 0 8px"><button class=ch onclick=TSM(0)>Дословно</button><button class=ch onclick=TSM(1)>Нестрого</button></div><div id=res class=mu></div>';tr.dataset.b=1}tr.hidden=!on;l.style.display=on?'none':'';if(tb)tb.style.display=on?'none':'';if(on){const t=$('#tsh');if(t)t.classList.remove('on');tocChips();dq(imm);tr.scrollTop=0}else{srhRender();const t=$('#tsh');if(t&&SRH.length&&document.activeElement===q)t.classList.add('on')}tocTopBtnSync()}
 function tocF(q){q=String(q||'').trim().toLowerCase().replace(/ё/g,'е');const l=document.getElementById('ntl');if(!l)return;let n=0;l.querySelectorAll('.nr').forEach(e=>{const s=+e.dataset.s,h=((s+1)+' '+dn(s)+' '+AR[s]+' '+ARN[s]).toLowerCase().replace(/ё/g,'е'),ok=!q||h.indexOf(q)>=0;e.style.display=ok?'':'none';const sp=e.nextElementSibling;if(sp&&sp.classList.contains('nsp'))sp.style.display=ok?'':'none';if(ok)n++});l.querySelectorAll('.grp').forEach(e=>e.style.display=q?'none':'');const em=l.querySelector('.nemp');if(em)em.style.display=n?'none':'';l.scrollTop=0}
 /* ===== История переходов ===== */
 let HI=[],hiSkip=0;
@@ -2539,7 +2539,7 @@ setTimeout(wgPush,800);setTimeout(wgOpen,500);
 
 /* ===== Кнопка «Обновление» (PWA) =====
    PWA_VER должен совпадать с номером в sw.js: const C='quran-vN' */
-window.PWA_VER='42';
+window.PWA_VER='43';
 let pwaSt='',pwaForce=0;
 function pwaLine(){return pwaSt||('Версия '+(APPV||APP_VER)+' · сборка '+PWA_VER)}
 async function pwaUpd(){
