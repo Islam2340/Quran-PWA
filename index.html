@@ -620,7 +620,7 @@ body[data-ks=n] #drb .dt{font:normal 600 22px Georgia,"Times New Roman",serif;co
 .mzdb{height:5px;border-radius:3px;margin-top:7px;background:color-mix(in srgb,var(--fg) 20%,transparent);overflow:hidden}
 .mzdb i{display:block;height:100%;width:0;background:var(--mb)}
 
-/* ===== Заучивание v48: порядок ниспослания, сворачиваемый аудио-тренажёр, редактор таймингов ===== */
+/* ===== Заучивание v49: порядок ниспослания, сворачиваемый аудио-тренажёр, барабан скорости (>=1×), редактор таймингов ===== */
 .mzord{display:flex;gap:5px;padding:4px;border-radius:13px;border:1px solid var(--ln);background:color-mix(in srgb,var(--fg) 5%,var(--bg));margin:0 0 12px}
 .mzord button{flex:1;height:36px;min-width:0;padding:0 8px;border-radius:9px;font-size:13px;font-weight:600;color:var(--fg);opacity:.78;transition:background .18s,color .18s,opacity .18s}
 .mzord button.on{background:var(--ac);color:var(--bg);opacity:1}
@@ -645,7 +645,11 @@ body[data-ks=n] #drb .dt{font:normal 600 22px Georgia,"Times New Roman",serif;co
 .mza-top{display:flex;align-items:center;gap:7px;margin:0 0 8px}
 .mza-play{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;min-width:0;padding:0 14px;border-radius:18px;background:var(--ac);color:var(--bg);font-size:13.5px;font-weight:700}
 .mza-ic{width:34px;height:34px;min-width:34px;padding:0;border-radius:50%;border:1px solid var(--ln);background:color-mix(in srgb,var(--fg) 7%,var(--bg));color:var(--fg);font-size:14px;display:inline-flex;align-items:center;justify-content:center}
-.mza-spd{margin-left:auto;height:32px;min-width:0;padding:0 11px;border-radius:16px;border:1px solid var(--ln);background:color-mix(in srgb,var(--fg) 6%,var(--bg));color:var(--fg);font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.mza-spdp{position:relative;width:54px;height:54px;flex:none;margin-left:auto}
+.mza-spdb{position:absolute;left:0;right:0;top:18px;height:18px;border-radius:9px;background:color-mix(in srgb,var(--ac) 22%,transparent);border:1px solid color-mix(in srgb,var(--ac) 55%,transparent);pointer-events:none}
+.mza-spdw{position:absolute;inset:0;box-sizing:border-box;padding:18px 0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;perspective:90px;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.mza-spdw::-webkit-scrollbar{display:none}
+.mza-spdw b{display:block;height:18px;line-height:18px;text-align:center;font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;scroll-snap-align:center;cursor:pointer;will-change:transform,opacity}
 .mza-prog{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:11.5px;color:var(--fg);opacity:.82;font-variant-numeric:tabular-nums}
 .mza-trk{flex:1;height:14px;display:flex;align-items:center;cursor:pointer;touch-action:none}
 .mza-trk b{display:block;width:100%;height:4px;border-radius:2px;background:color-mix(in srgb,var(--fg) 22%,transparent);overflow:hidden}
@@ -1037,7 +1041,14 @@ if(!st.mzrm)st.mzrm='one';
 if(st.mzrc===undefined)st.mzrc=0;
 if(st.mzgp===undefined)st.mzgp=0;
 const mza={on:0,s:-1,k:0,rep:0,paused:0,gapTm:0,iv:0,id:0,edit:0,draft:null,oneStop:0};
-const MZA_SPD=[0.7,0.8,0.9,1.0,1.1,1.2,1.3,1.5];
+const MZA_SPD=[1,1.1,1.2,1.3,1.4,1.5],MZA_DH=18;
+if(st.ts!==undefined&&(!isFinite(+st.ts)||+st.ts<1)){st.ts=1;sv()}
+function mzaSpdVal(){const v=+st.ts;return isFinite(v)&&v>=1?v:1}
+function mzaSpdIdx(){const c=mzaSpdVal();let b=0;MZA_SPD.forEach((v,i)=>{if(Math.abs(v-c)<Math.abs(MZA_SPD[b]-c))b=i});return b}
+function mzaSpdDrumHtml(id){return '<div class=mza-spdp aria-label="Скорость озвучки"><div class=mza-spdb></div><div class=mza-spdw id='+id+'>'+MZA_SPD.map(v=>'<b>'+v.toFixed(1)+'×</b>').join('')+'</div></div>'}
+function mzaSpdPaint(el){if(!el)return;const pos=el.scrollTop/MZA_DH;[...el.children].forEach((b,i)=>{const d=i-pos,a=Math.min(Math.abs(d),1.5);b.style.opacity=(1-a*.6).toFixed(2);b.style.transform='rotateX('+(-d*30).toFixed(1)+'deg) scale('+(1.12-a*.24).toFixed(2)+')'})}
+function mzaSpdSyncDom(skipId){const y=mzaSpdIdx()*MZA_DH;['mza-spw','mzt-spw'].forEach(id=>{if(id===skipId)return;const el=document.getElementById(id);if(el&&!el._busy&&el.clientHeight>=MZA_DH){if(Math.abs(el.scrollTop-y)>1)el.scrollTop=y;mzaSpdPaint(el)}});if(skipId!=='tw'&&typeof tw!=='undefined'&&tw&&!twB){const ty=twIdx()*twh();if(Math.abs(tw.scrollTop-ty)>1)tw.scrollTop=ty;twPaint();twR=mzaSpdVal()}}
+function mzaInitSpdDrum(id){const el=document.getElementById(id);if(!el)return;if(!el._wired){el._wired=1;el._busy=0;el._tm=0;el._idx=mzaSpdIdx();el.addEventListener('scroll',()=>{if(el.clientHeight<MZA_DH)return;el._busy=1;mzaSpdPaint(el);const i=Math.max(0,Math.min(MZA_SPD.length-1,Math.round(el.scrollTop/MZA_DH)));if(i!==el._idx){el._idx=i;if(typeof softVibe==='function')softVibe()}if(MZA_SPD[i]!==mzaSpdVal()){st.ts=MZA_SPD[i];try{if(mza.on||mza.edit||(typeof tt!=='undefined'&&tt.au))au.playbackRate=st.ts}catch(e){}}clearTimeout(el._tm);el._tm=setTimeout(()=>{el._busy=0;sv();mzaSpdSyncDom(id)},160)},{passive:true});el.addEventListener('click',e=>{const b=e.target.closest('b');if(b)el.scrollTo({top:[...el.children].indexOf(b)*MZA_DH,behavior:'smooth'})})}const setPos=()=>{if(el._busy||el.clientHeight<MZA_DH)return;const idx=mzaSpdIdx(),y=idx*MZA_DH;el._idx=idx;if(Math.abs(el.scrollTop-y)>1)el.scrollTop=y;mzaSpdPaint(el)};void el.offsetHeight;setPos();requestAnimationFrame(setPos)}
 function mzU(s){return MZU[s]||(MZU[s]=ayn(s).map((x,k)=>x.length?k:-1).filter(k=>k>=0))}
 function mzGet(s,k){const v=st.mz[s];return v&&v.length==B[s][2].length?+v[k]||0:0}
 function mzSet(s,k,x){const n=B[s][2].length;let v=st.mz[s];if(!v||v.length!=n)v='0'.repeat(n);v=v.slice(0,k)+x+v.slice(k+1);if(/^0+$/.test(v))delete st.mz[s];else st.mz[s]=v}
@@ -1086,7 +1097,6 @@ function mzaGapLbl(){return st.mzgp===-1?'Пауза: Авто':(st.mzgp>0?'Па
 function mzaRepLbl(){return '↻ Аят: '+(st.mzrc===0?'∞':st.mzrc+'×')}
 function mzaPanelHtml(s){
  const A=AUD[s],open=!!st.mzau,act=mza.on&&mza.s===s&&!mza.edit,pl=act&&!mza.paused;
- const spd=(st.ts||1).toFixed(1)+'×';
  const sub=act?(mza.gapTm?'Пауза…':((VN(s,mza.k)||'Басмала')+(mza.rep>1?' · ↻#'+mza.rep:''))):'';
  let body='';
  if(!A){
@@ -1097,7 +1107,7 @@ function mzaPanelHtml(s){
    +'<button type=button class=mza-play id=mza-pl onclick="mzaToggleMain()">'+(pl?'❚❚ Пауза':'▶ Слушать')+'</button>'
    +'<button type=button class=mza-ic onclick="mzaStop(0)" aria-label="Стоп" title="Стоп">■</button>'
    +'<button type=button class=mza-ic onclick="mztOpen('+s+')" aria-label="Ручная разметка таймингов" title="Подстройка таймингов">⏱</button>'
-   +'<button type=button class=mza-spd id=mza-spd onclick="mzaCycleSpd()">'+spd+'</button>'
+   +mzaSpdDrumHtml('mza-spw')
    +'</div>'
    +'<div class=mza-prog><span id=mza-t1>0:00</span><div class=mza-trk id=mza-trk onclick="mzaSeek(event)"><b><i id=mza-fill></i></b></div><span id=mza-t2>'+mzaFmt(dur)+'</span></div>'
    +'<div class=mza-modes>'
@@ -1114,22 +1124,21 @@ function mzaPanelHtml(s){
   +'</div>'
   +'<div class=mza-bd>'+body+'</div></div>';
 }
-function mzaToggleBox(){st.mzau=st.mzau?0:1;sv();const w=$('#mzabox');if(w&&memS>=0){w.innerHTML=mzaPanelHtml(memS);mzaUpdateProg()}}
+function mzaToggleBox(){st.mzau=st.mzau?0:1;sv();const w=$('#mzabox');if(w&&memS>=0){w.innerHTML=mzaPanelHtml(memS);mzaInitSpdDrum('mza-spw');mzaUpdateProg()}}
 function mzaSetMode(m){
  if(m==='ayah'&&st.mzrm==='ayah'){st.mzrc=st.mzrc===0?3:(st.mzrc===3?5:0)}
  else st.mzrm=m;
- sv();const w=$('#mzabox');if(w&&memS>=0){w.innerHTML=mzaPanelHtml(memS);mzaUpdateProg()}
+ sv();const w=$('#mzabox');if(w&&memS>=0){w.innerHTML=mzaPanelHtml(memS);mzaInitSpdDrum('mza-spw');mzaUpdateProg()}
 }
 function mzaCycleGap(){
  st.mzgp=st.mzgp===0?2:(st.mzgp===2?4:(st.mzgp===4?-1:0));
- sv();const w=$('#mzabox');if(w&&memS>=0){w.innerHTML=mzaPanelHtml(memS);mzaUpdateProg()}
+ sv();const w=$('#mzabox');if(w&&memS>=0){w.innerHTML=mzaPanelHtml(memS);mzaInitSpdDrum('mza-spw');mzaUpdateProg()}
 }
 function mzaCycleSpd(){
- const cur=st.ts||1;let idx=MZA_SPD.findIndex(v=>v>cur+0.01);if(idx<0)idx=0;
+ const cur=mzaSpdVal();let idx=MZA_SPD.findIndex(v=>v>cur+0.01);if(idx<0)idx=0;
  st.ts=MZA_SPD[idx];sv();
  try{au.playbackRate=st.ts}catch(e){}
- const b=$('#mza-spd');if(b)b.textContent=st.ts.toFixed(1)+'×';
- const tb=$('#mzt-spd');if(tb)tb.textContent=st.ts.toFixed(1)+'×';
+ mzaSpdSyncDom('');
 }
 function mzaDownloadSurah(s){
  if(!QR||audWork)return;
@@ -1160,7 +1169,7 @@ function mzaPlay(s,k){
   const go=()=>{
    if(id!==mza.id||!mza.on||mza.paused)return;
    try{au.currentTime=A.t[mza.k][0]}catch(e){}
-   au.playbackRate=st.ts||1;
+   au.playbackRate=mzaSpdVal();
    au.play().then(()=>{
     if(id!==mza.id)return;
     if(!mza.iv)mza.iv=setInterval(mzaTick,60);
@@ -1183,7 +1192,7 @@ function mzaPauseToggle(){
  if(!mza.on)return;
  if(mza.paused){
   mza.paused=0;mzaClearGap();
-  au.playbackRate=st.ts||1;
+  au.playbackRate=mzaSpdVal();
   au.play().catch(()=>{});
   if(!mza.iv)mza.iv=setInterval(mzaTick,60);
  }else{
@@ -1230,7 +1239,20 @@ function mzaUpdateProg(){
 }
 function mzaSyncUI(){
  if(pcur!=='mem'||memS<0||mza.edit)return;
- const w=$('#mzabox');if(w)w.innerHTML=mzaPanelHtml(memS);
+ const w=$('#mzabox');if(w){
+  const s=memS,A=AUD[s],box=$('#mza-box'),hasSpd=!!document.getElementById('mza-spw');
+  if(!box||hasSpd!==!!A){w.innerHTML=mzaPanelHtml(s);mzaInitSpdDrum('mza-spw')}
+  else{
+   const open=!!st.mzau,act=mza.on&&mza.s===s&&!mza.edit,pl=act&&!mza.paused;
+   const sub=act?(mza.gapTm?'Пауза…':((VN(s,mza.k)||'Басмала')+(mza.rep>1?' · ↻#'+mza.rep:''))):'';
+   box.classList.toggle('open',open);box.classList.toggle('act',act);
+   const sb=document.getElementById('mza-sub');if(sb)sb.textContent=sub;
+   const hr=box.querySelector('.mza-hd-r');if(hr)hr.innerHTML=(act&&!open?'<button type=button class="mza-mb'+(pl?' on':'')+'" onclick="event.stopPropagation();mzaPauseToggle()" aria-label="Пауза">'+(pl?'❚❚':'▶')+'</button><button type=button class="mza-mb" onclick="event.stopPropagation();mzaStop(0)" aria-label="Стоп">■</button>':'')+'<span class=mza-chev>▾</span>';
+   const bp=document.getElementById('mza-pl');if(bp)bp.textContent=pl?'❚❚ Пауза':'▶ Слушать';
+   const ms=box.querySelectorAll('.mza-m');if(ms.length===4){ms[0].classList.toggle('on',st.mzrm==='one');ms[1].classList.toggle('on',st.mzrm==='ayah');ms[1].textContent=mzaRepLbl();ms[2].classList.toggle('on',st.mzrm==='surah');ms[3].classList.toggle('on',st.mzgp!==0);ms[3].textContent=mzaGapLbl()}
+   mzaInitSpdDrum('mza-spw')
+  }
+ }
  const act=mza.on&&mza.s===memS,pl=act&&!mza.paused;
  const n=B[memS][2].length;
  for(let k=0;k<n;k++){
@@ -1257,7 +1279,7 @@ function mzaTick(){
  const now=au.currentTime;
  if(now>=seg[1]-0.04){
   const mode=st.mzrm||'one';
-  const gapMs=st.mzgp===-1?Math.round(Math.max(1.2,(seg[1]-seg[0])/(st.ts||1))*1000):(st.mzgp>0?st.mzgp*1000:0);
+  const gapMs=st.mzgp===-1?Math.round(Math.max(1.2,(seg[1]-seg[0])/(mzaSpdVal()))*1000):(st.mzgp>0?st.mzgp*1000:0);
   const schedNext=(nextK,incRep)=>{
    const id=mza.id;
    if(gapMs>0){
@@ -1267,7 +1289,7 @@ function mzaTick(){
      if(id!==mza.id||!mza.on||mza.paused)return;
      mza.k=nextK;if(incRep)mza.rep++;
      try{au.currentTime=T[nextK][0]}catch(e){}
-     au.playbackRate=st.ts||1;
+     au.playbackRate=mzaSpdVal();
      au.play().catch(()=>{});
      mzaSyncUI();
     },gapMs);
@@ -1300,7 +1322,7 @@ function mzaTick(){
     if(id!==mza.id||!mza.on||mza.paused)return;
     mza.k=0;mza.rep++;
     try{au.currentTime=T[0][0]}catch(e){}
-    au.playbackRate=st.ts||1;
+    au.playbackRate=mzaSpdVal();
     au.play().catch(()=>{});
     mzaSyncUI();
    },wait);
@@ -1334,7 +1356,7 @@ function mztRender(){
   +'<button type=button class=mza-play id=mzt-pl onclick="mztPlayToggle()">▶ 0:00.00</button>'
   +'<button type=button class=mzt-jmp onclick="mztJump(-2)">−2с</button>'
   +'<button type=button class=mzt-jmp onclick="mztJump(2)">+2с</button>'
-  +'<button type=button class=mza-spd id=mzt-spd onclick="mzaCycleSpd()">'+(st.ts||1).toFixed(1)+'×</button>'
+  +mzaSpdDrumHtml('mzt-spw')
   +'</div>'
   +'<div class=mza-prog style="margin:0"><span id=mzt-t1>0:00</span><div class=mza-trk id=mzt-trk onclick="mztSeek(event)"><b><i id=mzt-fill></i></b></div><span id=mzt-t2>'+mzaFmt(dur)+'</span></div>'
   +'</div>';
@@ -1356,6 +1378,7 @@ function mztRender(){
  }
  h+='<div class=mzt-foot><button type=button class="ch on" onclick="mztSave()">Сохранить в телефоне</button><button type=button class=ch onclick="mztExport()">Экспорт s'+String(s+1).padStart(3,'0')+'.json</button></div>';
  pb.innerHTML=h;
+ mzaInitSpdDrum('mzt-spw');
  mztUpdateProg();
 }
 function mztPlayToggle(){
@@ -1372,7 +1395,7 @@ function mztPlayToggle(){
   if(chg){au.src=A.src;au.dataset.u=A.src;au.load()}
   const go=()=>{
    if(id!==mza.id||!mza.edit||mza.paused)return;
-   au.playbackRate=st.ts||1;
+   au.playbackRate=mzaSpdVal();
    au.play().then(()=>{if(id===mza.id&&!mza.iv)mza.iv=setInterval(mzaTick,60);mztUpdateProg();if(typeof syncKeepOn==='function')syncKeepOn()}).catch(()=>{});
   };
   if(chg&&au.readyState<1)au.addEventListener('loadedmetadata',go,{once:true});else go();
@@ -1390,7 +1413,7 @@ function mztPlayOne(k){
   const go=()=>{
    if(id!==mza.id||!mza.edit||mza.paused)return;
    try{au.currentTime=T[k][0]}catch(e){}
-   au.playbackRate=st.ts||1;
+   au.playbackRate=mzaSpdVal();
    au.play().then(()=>{if(id===mza.id&&!mza.iv)mza.iv=setInterval(mzaTick,60);mztUpdateProg()}).catch(()=>{});
   };
   if(chg&&au.readyState<1)au.addEventListener('loadedmetadata',go,{once:true});else go();
@@ -1545,6 +1568,7 @@ function memSurah(s,keep){
  if(!$('#mztop')){const btn=document.createElement('button');btn.id='mztop';btn.type='button';btn.className='mztop';btn.setAttribute('aria-label','В начало');btn.textContent='↑ В начало';btn.onclick=memTop;document.body.appendChild(btn)}
  if(!pb._mzTopL){pb._mzTopL=1;pb.addEventListener('scroll',mzTopBtnSync,{passive:true})}
  pb.innerHTML=h;
+ mzaInitSpdDrum('mza-spw');
  if(keep){pb.scrollTop=sc;mzTopBtnSync();mzaUpdateProg();return}
  pb.scrollTop=0;const c=mzCnt(s);
  if(c.g&&c.g<c.t){const u=mzU(s).find(k=>mzGet(s,k)!=1),e=u!=null&&document.getElementById('mzc'+u);if(e)pb.scrollTop=Math.max(0,pb.scrollTop+e.getBoundingClientRect().top-pb.getBoundingClientRect().top-90)}
@@ -2725,7 +2749,7 @@ function tbWake(){tbClearDim();if(tt.state==='play')tbArmFade()}
 tw.addEventListener('scroll',()=>{twB=1;tbClearDim();twPaint();
  const i=Math.max(0,Math.min(SPD.length-1,Math.round(tw.scrollTop/twh())));
  if(SPD[i]!==(st.ts||1)){st.ts=SPD[i];if(tt.au)au.playbackRate=st.ts}
- clearTimeout(twT);twT=setTimeout(()=>{twB=0;sv();if(st.ts!==twR){twR=st.ts;if(tt.state==='play'&&!tt.au)ttsSay(tt.ci)}if(tt.state==='play')tbArmFade()},160)},{passive:true});
+ clearTimeout(twT);twT=setTimeout(()=>{twB=0;sv();if(st.ts!==twR){twR=st.ts;if(tt.state==='play'&&!tt.au)ttsSay(tt.ci)}if(typeof mzaSpdSyncDom==='function')mzaSpdSyncDom('tw');if(tt.state==='play')tbArmFade()},160)},{passive:true});
 tw.addEventListener('click',e=>{tbWake();const b=e.target.closest('b');if(b)tw.scrollTo({top:[...tw.children].indexOf(b)*twh(),behavior:'smooth'})});
 function ttsUI(){
  const set=(b,mode,ic,lbl)=>{const act=tt.state==='play'&&tt.mode===mode,k=act?'p':'a';
@@ -3221,7 +3245,7 @@ setTimeout(wgPush,800);setTimeout(wgOpen,500);
 
 /* ===== Кнопка «Обновление» (PWA) =====
    PWA_VER должен совпадать с номером в sw.js: const C='quran-vN' */
-window.PWA_VER='48';
+window.PWA_VER='49';
 let pwaSt='',pwaForce=0;
 function pwaLine(){return pwaSt||('Версия '+(APPV||APP_VER)+' · сборка '+PWA_VER)}
 async function pwaUpd(){
